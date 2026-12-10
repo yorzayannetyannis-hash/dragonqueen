@@ -1,0 +1,169 @@
+package com.dragonqueen;
+
+import com.dragonqueen.command.DragonQueenCommand;
+import com.dragonqueen.data.Origin;
+import com.dragonqueen.data.PlayerData;
+import com.dragonqueen.data.PlayerDataStore;
+import com.dragonqueen.network.ModPackets;
+import com.dragonqueen.progression.Progression;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.LevelResource;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class DragonQueenMod implements ModInitializer {
+    public static final String MOD_ID = "dragonqueen";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    /** Sauvegarde groupée toutes les 5 minutes (6000 ticks). */
+    private static final int AUTOSAVE_INTERVAL_TICKS = 6000;
+    /** Régénération d'énergie : une fois par seconde. */
+    private static final int REGEN_INTERVAL_TICKS = 20;
+    /** Plafond d'XP par mise à mort, anti-abus (ex. boss à très grande vie). */
+    private static final int MAX_XP_PER_KILL = 500;
+
+    private static PlayerDataStore store;
+    private static int saveTicks = 0;
+    private static int regenTicks = 0;
+
+    public static PlayerDataStore store() {
+        return store;
+    }
+
+    @Override
+    public void onInitialize() {
+        PayloadTypeRegistry.playS2C().register(ModPackets.OpenSelectionS2C.TYPE, ModPackets.OpenSelectionS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(ModPackets.SyncOriginS2C.TYPE, ModPackets.SyncOriginS2C.CODEC);
+        PayloadTypeRegistry.playS2C().register(ModPackets.SyncProgressS2C.TYPE, ModPackets.SyncProgressS2C.CODEC);
+        PayloadTypeRegistry.playC2S().register(ModPackets.ChooseOriginC2S.TYPE, ModPackets.ChooseOriginC2S.CODEC);
+
+        ServerPlayNetworking.registerGlobalReceiver(ModPackets.ChooseOriginC2S.TYPE, (payload, context) ->
+                handleChoice(context.player(), payload.originId()));
+
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            store = new PlayerDataStore(server.getWorldPath(LevelResource.ROOT));
+            saveTicks = 0;
+            regenTicks = 0;
+        });
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            if (store != null) store.saveAll();
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> store = null);
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (store == null) return;
+            if (++regenTicks >= REGEN_INTERVAL_TICKS) {
+                regenTicks = 0;
+                for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                    PlayerData d = store.get(p.getUUID());
+                    // Pas de markDirty : l'énergie est sauvegardée avec le flush périodique / la déconnexion.
+                    if (Progression.regen(d, REGEN_INTERVAL_TICKS / 20f)) syncProgress(p);
+                }
+            }
+            if (++saveTicks >= AUTOSAVE_INTERVAL_TICKS) {
+                saveTicks = 0;
+                // Énergie : on marque tous les Dragons en ligne pour que le flush les écrive.
+                for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                    if (store.get(p.getUUID()).isDragon()) store.markDirty(p.getUUID());
+                }
+                store.flushDirty();
+            }
+        });
+
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.getPlayer()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            if (store != null) store.saveAndUnload(handler.getPlayer().getUUID());
+        });
+
+        // Changement de dimension : sauvegarde.
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
+            if (store != null) store.saveNow(player.getUUID());
+        });
+
+        // XP de combat : le serveur seul décide.
+        ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, entity, killed, source) -> {
+            if (store == null || !(entity instanceof ServerPlayer player)) return;
+            PlayerData d = store.get(player.getUUID());
+            if (!d.isDragon()) return;
+            int xp = (int) Math.max(1, Math.min(MAX_XP_PER_KILL, killed.getMaxHealth()));
+            gainXp(player, xp);
+        });
+
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
+                DragonQueenCommand.register(dispatcher));
+    }
+
+    private void onJoin(ServerPlayer player) {
+        if (store == null) return;
+        PlayerData data = store.get(player.getUUID());
+        pushState(player);
+        if (data.origin() == Origin.NONE) {
+            ServerPlayNetworking.send(player, new ModPackets.OpenSelectionS2C());
+        }
+    }
+
+    private void handleChoice(ServerPlayer player, int originId) {
+        if (store == null) return;
+        Origin wanted = Origin.fromId(originId);
+        PlayerData data = store.get(player.getUUID());
+
+        if (!wanted.isChoosable()) {
+            LOGGER.warn("{} a envoyé une origine invalide ({})", player.getName().getString(), originId);
+            return;
+        }
+        if (data.origin() != Origin.NONE) {
+            LOGGER.warn("{} a tenté de changer d'origine alors qu'elle est déjà définie", player.getName().getString());
+            pushState(player);
+            return;
+        }
+
+        data.setOrigin(wanted);
+        Progression.onOriginChanged(data);
+        store.markDirty(player.getUUID());
+        store.saveNow(player.getUUID());
+        pushState(player);
+        LOGGER.info("{} a choisi l'origine {}", player.getName().getString(), wanted.key());
+    }
+
+    /** Donne de l'XP, prévient le joueur, sauvegarde si niveau/stade gagné, synchronise. */
+    public static void gainXp(ServerPlayer player, long amount) {
+        PlayerData d = store.get(player.getUUID());
+        Progression.Result r = Progression.addXp(d, amount);
+        if (r.levelsGained() > 0 || r.stagesGained() > 0) {
+            store.markDirty(player.getUUID());
+            store.saveNow(player.getUUID()); // changement de niveau / stade : sauvegarde immédiate
+            if (r.stagesGained() > 0) {
+                player.sendSystemMessage(Component.literal("§5Évolution : §d" + Progression.stageName(d.stage)));
+            } else {
+                player.sendSystemMessage(Component.literal("§5Niveau §d" + d.level));
+            }
+        } else {
+            store.markDirty(player.getUUID());
+        }
+        syncProgress(player);
+    }
+
+    /** Envoie origine + progression. À appeler après toute modification (commandes admin comprises). */
+    public static void pushState(ServerPlayer player) {
+        PlayerData d = store.get(player.getUUID());
+        ServerPlayNetworking.send(player, new ModPackets.SyncOriginS2C(d.origin().id()));
+        syncProgress(player);
+    }
+
+    public static void syncProgress(ServerPlayer player) {
+        PlayerData d = store.get(player.getUUID());
+        ServerPlayNetworking.send(player, new ModPackets.SyncProgressS2C(
+                d.stage, d.level, d.xp, Progression.xpForNext(d.level), d.skillPoints,
+                d.energy, Progression.maxEnergy(d.stage)));
+    }
+}

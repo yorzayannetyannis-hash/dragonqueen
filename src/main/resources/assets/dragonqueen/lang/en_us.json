@@ -1,0 +1,9 @@
+{
+  "dragonqueen.origin.title": "Choose your origin",
+  "dragonqueen.origin.human": "HUMAN",
+  "dragonqueen.origin.dragon": "DRAGON",
+  "dragonqueen.origin.human.desc": "Stay human. No draconic powers.",
+  "dragonqueen.origin.dragon.desc": "Born dragon. The only path to the Dragon Queen.",
+  "dragonqueen.origin.none": "None",
+  "dragonqueen.origin.confirm_hint": "This choice is permanent."
+}

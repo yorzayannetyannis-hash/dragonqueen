@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "dragonqueen",
+  "version": "${version}",
+  "name": "Dragon Queen",
+  "description": "Choisis ton origine : Humain ou Dragon de naissance, et deviens la Reine des Dragons.",
+  "authors": ["Dragon Queen"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.dragonqueen.DragonQueenMod"],
+    "client": ["com.dragonqueen.client.DragonQueenClient"]
+  },
+  "depends": {
+    "fabricloader": "*",
+    "minecraft": "26.3.*",
+    "fabric-api": "*"
+  }
+}

@@ -1,0 +1,164 @@
+package com.dragonqueen.progression;
+
+import com.dragonqueen.data.Origin;
+import com.dragonqueen.data.PlayerData;
+
+/**
+ * Règles de progression, 100 % côté serveur. Aucune méthode ici ne touche au réseau
+ * ni au disque : l'appelant sauvegarde et synchronise.
+ *
+ * Seul un Dragon de naissance progresse. Humain et "aucune origine" restent à stade 0.
+ */
+public final class Progression {
+    private Progression() {}
+
+    public static final int MAX_LEVEL = 100;
+    public static final int MAX_STAGE = 5;
+    /** Niveau minimum pour atteindre chaque stade (index = stade). Les quêtes viendront compléter. */
+    private static final int[] STAGE_MIN_LEVEL = {0, 1, 10, 25, 45, 70};
+    private static final int MAX_XP_PER_CALL = 1_000_000;
+
+    public static final String[] STAGE_NAMES = {
+            "Aucun", "Jeune Dragon", "Dragon éveillé", "Dragon évolué", "Héritière des Dragons", "Reine des Dragons"
+    };
+
+    public static String stageName(int stage) {
+        return STAGE_NAMES[Math.max(0, Math.min(MAX_STAGE, stage))];
+    }
+
+    public static int xpForNext(int level) {
+        return 100 + (level - 1) * 40;
+    }
+
+    public static int maxEnergy(int stage) {
+        return stage <= 0 ? 0 : 100 + 50 * (stage - 1);
+    }
+
+    /** Énergie régénérée par seconde. */
+    public static float regenPerSecond(int stage) {
+        return stage <= 0 ? 0f : 2f + stage;
+    }
+
+    /** À appeler après tout changement d'origine : initialise ou efface la progression. */
+    public static void onOriginChanged(PlayerData d) {
+        if (d.isDragon()) {
+            d.stage = 1;
+            d.level = 1;
+            d.xp = 0;
+            d.skillPoints = 0;
+            d.energy = maxEnergy(1);
+        } else {
+            d.stage = 0;
+            d.level = 1;
+            d.xp = 0;
+            d.skillPoints = 0;
+            d.energy = 0f;
+        }
+    }
+
+    public record Result(int levelsGained, int stagesGained) {
+        public static final Result NONE = new Result(0, 0);
+    }
+
+    /** Ajoute de l'XP à un Dragon de naissance. Humains : aucun effet. */
+    public static Result addXp(PlayerData d, long amount) {
+        if (!d.isDragon() || amount <= 0) return Result.NONE;
+        long add = Math.min(amount, MAX_XP_PER_CALL);
+        long xp = d.xp + add;
+        int levels = 0;
+        while (d.level < MAX_LEVEL && xp >= xpForNext(d.level)) {
+            xp -= xpForNext(d.level);
+            d.level++;
+            d.skillPoints++;
+            levels++;
+        }
+        d.xp = d.level >= MAX_LEVEL ? 0 : (int) Math.min(xp, xpForNext(d.level) - 1L);
+        int stages = autoEvolve(d);
+        return new Result(levels, stages);
+    }
+
+    /** Évolution naturelle : monte de stade tant que le niveau requis est atteint. */
+    public static int autoEvolve(PlayerData d) {
+        if (!d.isDragon()) return 0;
+        int gained = 0;
+        while (d.stage < MAX_STAGE && d.level >= STAGE_MIN_LEVEL[d.stage + 1]) {
+            d.stage++;
+            d.skillPoints += 2;
+            gained++;
+        }
+        clampEnergy(d);
+        return gained;
+    }
+
+    /** Évolution administrateur : ignore les conditions. Retourne false si non-Dragon. */
+    public static boolean forceStage(PlayerData d, int stage) {
+        if (!d.isDragon() || stage < 1 || stage > MAX_STAGE) return false;
+        d.stage = stage;
+        d.energy = maxEnergy(stage);
+        return true;
+    }
+
+    public static boolean setLevel(PlayerData d, int level) {
+        if (!d.isDragon()) return false;
+        d.level = Math.max(1, Math.min(MAX_LEVEL, level));
+        d.xp = 0;
+        return true;
+    }
+
+    public static boolean addSkillPoints(PlayerData d, int amount) {
+        if (!d.isDragon()) return false;
+        d.skillPoints = (int) Math.max(0, Math.min(1_000_000L, (long) d.skillPoints + amount));
+        return true;
+    }
+
+    public static boolean setXp(PlayerData d, int xp) {
+        if (!d.isDragon()) return false;
+        d.xp = 0;
+        return addXp(d, Math.max(0, xp)) != null;
+    }
+
+    public static void clampEnergy(PlayerData d) {
+        float max = maxEnergy(d.stage);
+        if (d.energy > max) d.energy = max;
+        if (d.energy < 0f) d.energy = 0f;
+    }
+
+    /** Pour les pouvoirs à venir : retire de l'énergie si assez disponible. */
+    public static boolean tryConsumeEnergy(PlayerData d, float cost) {
+        if (!d.isDragon() || d.energy < cost) return false;
+        d.energy -= cost;
+        return true;
+    }
+
+    /** Régénération pour `seconds` secondes. Retourne true si la valeur a changé. */
+    public static boolean regen(PlayerData d, float seconds) {
+        if (!d.isDragon()) return false;
+        float before = d.energy;
+        d.energy += regenPerSecond(d.stage) * seconds;
+        clampEnergy(d);
+        return d.energy != before;
+    }
+
+    /** Remet des valeurs sûres si le fichier est incohérent (appelé au chargement). */
+    public static void sanitize(PlayerData d) {
+        if (!d.isDragon()) {
+            d.stage = 0;
+            d.energy = 0f;
+            d.skillPoints = Math.max(0, d.skillPoints);
+            if (d.origin() == Origin.NONE || d.origin() == Origin.HUMAN) {
+                d.level = 1;
+                d.xp = 0;
+                d.skillPoints = 0;
+            }
+            return;
+        }
+        if (d.stage < 1) d.stage = 1;
+        if (d.stage > MAX_STAGE) d.stage = MAX_STAGE;
+        d.level = Math.max(1, Math.min(MAX_LEVEL, d.level));
+        d.xp = Math.max(0, d.xp);
+        if (d.level < MAX_LEVEL && d.xp >= xpForNext(d.level)) d.xp = xpForNext(d.level) - 1;
+        d.skillPoints = Math.max(0, d.skillPoints);
+        if (Float.isNaN(d.energy)) d.energy = 0f;
+        clampEnergy(d);
+    }
+}
