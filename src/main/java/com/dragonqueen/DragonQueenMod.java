@@ -9,7 +9,7 @@ import com.dragonqueen.progression.Progression;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -42,10 +42,10 @@ public class DragonQueenMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        PayloadTypeRegistry.playS2C().register(ModPackets.OpenSelectionS2C.TYPE, ModPackets.OpenSelectionS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(ModPackets.SyncOriginS2C.TYPE, ModPackets.SyncOriginS2C.CODEC);
-        PayloadTypeRegistry.playS2C().register(ModPackets.SyncProgressS2C.TYPE, ModPackets.SyncProgressS2C.CODEC);
-        PayloadTypeRegistry.playC2S().register(ModPackets.ChooseOriginC2S.TYPE, ModPackets.ChooseOriginC2S.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ModPackets.OpenSelectionS2C.TYPE, ModPackets.OpenSelectionS2C.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncOriginS2C.TYPE, ModPackets.SyncOriginS2C.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncProgressS2C.TYPE, ModPackets.SyncProgressS2C.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ModPackets.ChooseOriginC2S.TYPE, ModPackets.ChooseOriginC2S.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(ModPackets.ChooseOriginC2S.TYPE, (payload, context) ->
                 handleChoice(context.player(), payload.originId()));
@@ -86,7 +86,7 @@ public class DragonQueenMod implements ModInitializer {
         });
 
         // Changement de dimension : sauvegarde.
-        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> {
             if (store != null) store.saveNow(player.getUUID());
         });
 

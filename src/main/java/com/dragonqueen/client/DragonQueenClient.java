@@ -28,7 +28,7 @@ public class DragonQueenClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.OpenSelectionS2C.TYPE, (payload, context) ->
                 Minecraft.getInstance().execute(() ->
-                        Minecraft.getInstance().setScreen(new OriginSelectionScreen())));
+                        Minecraft.getInstance().gui.setScreen(new OriginSelectionScreen())));
 
         // À la déconnexion, on efface l'état affiché pour ne pas le montrer dans un autre monde.
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {

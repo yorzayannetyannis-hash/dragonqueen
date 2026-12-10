@@ -3,7 +3,7 @@ package com.dragonqueen.client;
 import com.dragonqueen.data.Origin;
 import com.dragonqueen.network.ModPackets;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -44,7 +44,7 @@ public class OriginSelectionScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         g.fill(0, 0, this.width, this.height, BLACK);
         int cx = this.width / 2;
         int top = this.height / 2 - 80;
@@ -53,11 +53,11 @@ public class OriginSelectionScreen extends Screen {
         g.fill(cx - 190, top + 168, cx + 190, top + 170, PURPLE);
         g.fill(cx - 60, top + 22, cx + 60, top + 23, DARK_RED); // accent rouge très discret
 
-        g.drawCenteredString(this.font, this.title, cx, top + 10, TEXT);
-        g.drawCenteredString(this.font, Component.translatable("dragonqueen.origin.human.desc"), cx - 85, top + 100, TEXT);
-        g.drawCenteredString(this.font, Component.translatable("dragonqueen.origin.dragon.desc"), cx + 85, top + 100, TEXT);
-        g.drawCenteredString(this.font, Component.translatable("dragonqueen.origin.confirm_hint"), cx, top + 150, PURPLE);
-        super.render(g, mouseX, mouseY, delta);
+        g.centeredText(this.font, this.title, cx, top + 10, TEXT);
+        g.centeredText(this.font, Component.translatable("dragonqueen.origin.human.desc"), cx - 85, top + 100, TEXT);
+        g.centeredText(this.font, Component.translatable("dragonqueen.origin.dragon.desc"), cx + 85, top + 100, TEXT);
+        g.centeredText(this.font, Component.translatable("dragonqueen.origin.confirm_hint"), cx, top + 150, PURPLE);
+        super.extractRenderState(g, mouseX, mouseY, delta);
     }
 
     /** Le joueur ne doit pas pouvoir fermer l'écran sans choisir (Échap ignoré). */

@@ -13,13 +13,13 @@ import net.minecraft.resources.Identifier;
 public final class ModPackets {
     private ModPackets() {}
 
-    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String path) {
+    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> makeType(String path) {
         return new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath("dragonqueen", path));
     }
 
     /** Serveur -> client : ouvrir l'écran de choix d'origine. */
     public record OpenSelectionS2C() implements CustomPacketPayload {
-        public static final Type<OpenSelectionS2C> TYPE = type("open_selection");
+        public static final Type<OpenSelectionS2C> TYPE = makeType("open_selection");
         public static final StreamCodec<RegistryFriendlyByteBuf, OpenSelectionS2C> CODEC =
                 StreamCodec.unit(new OpenSelectionS2C());
 
@@ -31,7 +31,7 @@ public final class ModPackets {
 
     /** Serveur -> client : origine actuelle du joueur (source de vérité = serveur). */
     public record SyncOriginS2C(int originId) implements CustomPacketPayload {
-        public static final Type<SyncOriginS2C> TYPE = type("sync_origin");
+        public static final Type<SyncOriginS2C> TYPE = makeType("sync_origin");
         public static final StreamCodec<RegistryFriendlyByteBuf, SyncOriginS2C> CODEC =
                 StreamCodec.composite(ByteBufCodecs.VAR_INT, SyncOriginS2C::originId, SyncOriginS2C::new);
 
@@ -44,7 +44,7 @@ public final class ModPackets {
     /** Serveur -> client : progression (affichage HUD uniquement, le client ne peut rien modifier). */
     public record SyncProgressS2C(int stage, int level, int xp, int xpNeeded, int skillPoints,
                                   float energy, float maxEnergy) implements CustomPacketPayload {
-        public static final Type<SyncProgressS2C> TYPE = type("sync_progress");
+        public static final Type<SyncProgressS2C> TYPE = makeType("sync_progress");
         public static final StreamCodec<RegistryFriendlyByteBuf, SyncProgressS2C> CODEC = StreamCodec.of(
                 (buf, p) -> {
                     buf.writeVarInt(p.stage);
@@ -66,7 +66,7 @@ public final class ModPackets {
 
     /** Client -> serveur : demande de choix d'origine. Le serveur valide tout. */
     public record ChooseOriginC2S(int originId) implements CustomPacketPayload {
-        public static final Type<ChooseOriginC2S> TYPE = type("choose_origin");
+        public static final Type<ChooseOriginC2S> TYPE = makeType("choose_origin");
         public static final StreamCodec<RegistryFriendlyByteBuf, ChooseOriginC2S> CODEC =
                 StreamCodec.composite(ByteBufCodecs.VAR_INT, ChooseOriginC2S::originId, ChooseOriginC2S::new);
 

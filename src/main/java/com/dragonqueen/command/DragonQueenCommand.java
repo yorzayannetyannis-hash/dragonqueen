@@ -23,14 +23,9 @@ import net.minecraft.server.level.ServerPlayer;
 public final class DragonQueenCommand {
     private DragonQueenCommand() {}
 
-    /** UNIQUE point à ajuster si l'API de permissions diffère dans 26.3 (niveau opérateur 2). */
-    private static boolean isAdmin(CommandSourceStack src) {
-        return src.hasPermission(2);
-    }
-
     public static void register(CommandDispatcher<CommandSourceStack> d) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("dragonqueen")
-                .requires(DragonQueenCommand::isAdmin);
+                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
 
         root.then(Commands.literal("race")
                 .then(Commands.literal("get")
