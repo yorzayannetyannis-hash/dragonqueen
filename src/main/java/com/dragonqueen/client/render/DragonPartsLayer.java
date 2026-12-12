@@ -29,6 +29,7 @@ public class DragonPartsLayer<M extends EntityModel<AvatarRenderState>> extends 
         if (level == null) return;
         Entity e = level.getEntity(state.id);
         if (e == null) return;
+        ClientFlightState.set(state.id, !e.onGround());
         int stage = ClientStageState.get(e.getUUID());
         if (stage < 0) {
             // Humain infecté : de petites cornes à partir du stade 2 d'infection, rien de plus.

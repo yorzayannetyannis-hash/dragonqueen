@@ -60,6 +60,7 @@ public final class Progression {
         d.infection = 0;
         d.infectionXp = 0;
         d.bladeGiven = false;
+        d.bladeSheathed = false;
         d.skills = new HashMap<>();
         d.level = 1;
         d.xp = 0;

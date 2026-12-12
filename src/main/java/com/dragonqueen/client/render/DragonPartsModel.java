@@ -180,7 +180,9 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
             tail2.x = (float) Math.sin(sway) * 6.0f;
         }
         if (wingR != null) {
-            float flap = 0.55f + (float) Math.sin(t * 0.10f) * 0.22f;
+            boolean air = ClientFlightState.isAirborne(state.id);
+            float flap = air ? 0.35f + (float) Math.sin(t * 0.45f) * 0.55f
+                    : 0.55f + (float) Math.sin(t * 0.10f) * 0.22f;
             wingR.yRot = flap;
             wingL.yRot = -flap;
             wingR.zRot = 0.15f;
@@ -195,9 +197,6 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
             legL.xRot = -swing * 1.4f;
             armR.xRot = -swing * 1.0f;
             armL.xRot = swing * 1.0f;
-            if (state.attackTime > 0.0f) {
-                armR.xRot = -(float) Math.sin(state.attackTime * (float) Math.PI) * 1.5f - 0.3f;
-            }
             armR.zRot = 0.08f;
             armL.zRot = -0.08f;
             applyCast(state.id);
@@ -232,6 +231,16 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
                 armL.xRot = -2.7f * k;
                 armR.zRot = 0.5f * k;
                 armL.zRot = -0.5f * k;
+            }
+            case 13 -> {                 // dégainer / ranger : main qui part en arrière puis revient
+                armR.xRot = -0.4f - 1.6f * k;
+                armR.zRot = 0.9f * k;
+            }
+            case 10, 12 -> {             // lame chargée / ultime : lame brandie à deux mains
+                armR.xRot = -2.5f * k;
+                armL.xRot = -2.5f * k;
+                armR.zRot = 0.3f * k;
+                armL.zRot = -0.3f * k;
             }
             case 6, 9 -> {               // griffes / lame : grand coup du bras droit
                 armR.xRot = -2.2f + 2.4f * t;

@@ -31,6 +31,8 @@ public class PlayerData {
     public int infectionXp = 0;
     /** La Queen's Blade a déjà été remise automatiquement (évite les duplications). */
     public boolean bladeGiven = false;
+    /** La lame est rangée (hors inventaire) : elle réapparaît en main quand on la dégaine. */
+    public boolean bladeSheathed = false;
 
     public Origin origin() {
         return Origin.fromId(origin);

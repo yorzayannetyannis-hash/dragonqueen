@@ -28,6 +28,7 @@ public final class Abilities {
 
     /** Rend true si le pouvoir a été géré (même refusé) ; false si l'id n'est pas un pouvoir offensif. */
     public static boolean use(ServerPlayer p, PlayerData d, int powerId) {
+        if (powerId >= 10 && powerId <= 13) return BladeAbilities.use(p, d, powerId);
         if (powerId < 3 || powerId > 9) return false;
         PowerInfo.Power pw = PowerInfo.get(powerId);
         if (pw == null || !d.isDragon() || d.stage < pw.minStage() || !(p.level() instanceof ServerLevel sl)) return true;
@@ -110,14 +111,17 @@ public final class Abilities {
         if (!d.isDragon()) return false;
         if (!force && (d.bladeGiven || d.stage < 5)) return false;
         net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(com.dragonqueen.item.ModItems.QUEEN_BLADE);
-        if (!p.getInventory().add(stack)) p.drop(stack, false);
+        if (!p.getInventory().add(stack)) {
+            p.sendSystemMessage(Component.literal("§cInventaire plein : libère une place puis recommence."));
+            return false;
+        }
         d.bladeGiven = true;
         p.sendSystemMessage(Component.literal("§5La §dQueen's Blade§5 est à toi."));
         return true;
     }
 
     /** Vague d'énergie : ligne de dégâts devant le joueur. */
-    private static void bladeWave(ServerPlayer p, ServerLevel sl, double len, double dmg) {
+    static void bladeWave(ServerPlayer p, ServerLevel sl, double len, double dmg) {
         Vec3 eye = p.getEyePosition();
         Vec3 look = p.getLookAngle();
         for (double t = 1.0; t <= len; t += 0.7) {
@@ -136,7 +140,7 @@ public final class Abilities {
         }
     }
 
-    private static boolean hittable(Player self, LivingEntity e) {
+    static boolean hittable(Player self, LivingEntity e) {
         return e != self && e.isAlive() && !(e instanceof Player);
     }
 
@@ -177,7 +181,7 @@ public final class Abilities {
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius))) {
             if (!hittable(p, e) || e.distanceTo(p) > radius) continue;
             e.hurtServer(sl, sl.damageSources().indirectMagic(p, p), (float) dmg);
-            e.knockback(1.2, p.getX() - e.getX(), p.getZ() - e.getZ());
+            pushAway(e, p.getX(), p.getZ(), 1.2);
         }
     }
 
@@ -208,7 +212,7 @@ public final class Abilities {
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box)) {
             if (!hittable(p, e) || e.position().distanceTo(at) > radius) continue;
             e.hurtServer(sl, sl.damageSources().indirectMagic(p, p), (float) dmg);
-            e.knockback(0.8, at.x - e.getX(), at.z - e.getZ());
+            pushAway(e, at.x, at.z, 0.8);
         }
     }
 
@@ -226,5 +230,27 @@ public final class Abilities {
             }
         }
         sl.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1.0, p.getZ(), 20, 0.5, 0.9, 0.5, 0.05);
+    }
+
+    /** Appelé toutes les 10 ticks : particules de charge de la lame. */
+    public static void tickCharging(ServerPlayer p) {
+        BladeAbilities.tickCharging(p);
+    }
+
+    public static void onDisconnect(java.util.UUID id) {
+        BladeAbilities.onDisconnect(id);
+    }
+
+    /** Repousse une créature à l'opposé d'un point (recul maison, indépendant des changements d'API). */
+    static void pushAway(LivingEntity e, double fromX, double fromZ, double strength) {
+        double dx = e.getX() - fromX, dz = e.getZ() - fromZ;
+        double len = Math.sqrt(dx * dx + dz * dz);
+        if (len < 1e-4) {
+            dx = 1.0;
+            dz = 0.0;
+            len = 1.0;
+        }
+        e.push(dx / len * strength, 0.35, dz / len * strength);
+        e.hurtMarked = true;
     }
 }

@@ -104,8 +104,19 @@ public class DragonQueenClient implements ClientModInitializer {
                     "key.dragonqueen.power_" + powers[i].id(), InputConstants.Type.KEYBOARD,
                     (int) powers[i].key().charAt(0), CATEGORY));
         }
+        final boolean[] holding = new boolean[powers.length];
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             for (int i = 0; i < powers.length; i++) {
+                if (powers[i].id() == 10) {
+                    // Lame chargée : appui = début de charge, relâchement = libération (le serveur mesure la durée).
+                    while (powerKeys[i].consumeClick()) { }
+                    boolean down = powerKeys[i].isDown() && ClientOriginState.get() == Origin.DRAGON
+                            && ClientProgressState.stage >= powers[i].minStage();
+                    if (down && !holding[i]) ClientPlayNetworking.send(new ModPackets.UsePowerC2S(10));
+                    if (!down && holding[i]) ClientPlayNetworking.send(new ModPackets.UsePowerC2S(11));
+                    holding[i] = down;
+                    continue;
+                }
                 while (powerKeys[i].consumeClick()) {
                     if (ClientOriginState.get() == Origin.DRAGON && ClientProgressState.stage >= powers[i].minStage()) {
                         ClientPlayNetworking.send(new ModPackets.UsePowerC2S(powers[i].id()));

@@ -44,10 +44,10 @@ public final class DragonHud {
         Minecraft mc = Minecraft.getInstance();
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
-        // Pouvoirs : deux colonnes sur le bord droit de l'écran, quatre emplacements par colonne.
+        // Pouvoirs : trois colonnes sur le bord droit de l'écran.
         int[] accents = {UiStyle.PURPLE_LIGHT, UiStyle.PURPLE, UiStyle.RED_LIGHT, UiStyle.SOFT};
         var powers = com.dragonqueen.abilities.PowerInfo.ALL;
-        int rows = (powers.length + 1) / 2;
+        int rows = (powers.length + 2) / 3;
         int top = Math.max(12, sh / 2 - rows * 18);
         for (int i = 0; i < powers.length; i++) {
             int col = i / rows, row = i % rows;

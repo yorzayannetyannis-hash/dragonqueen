@@ -88,6 +88,7 @@ public class DragonQueenMod implements ModInitializer {
                 auraTicks = 0;
                 for (ServerPlayer fp : server.getPlayerList().getPlayers()) {
                     com.dragonqueen.flight.Flight.tick(fp, store.get(fp.getUUID()));
+                    com.dragonqueen.abilities.Abilities.tickCharging(fp);
                 }
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                     PlayerData d = store.get(p.getUUID());
@@ -112,6 +113,11 @@ public class DragonQueenMod implements ModInitializer {
                 }
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                     PlayerData d = store.get(p.getUUID());
+                    // La Queen's Blade est réservée aux Dragons de naissance : elle quitte la main des autres.
+                    if (!d.isDragon() && p.getMainHandItem().is(com.dragonqueen.item.ModItems.QUEEN_BLADE)) {
+                        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+                        p.sendSystemMessage(Component.literal("§cLa Queen's Blade se dissipe : elle refuse ta main."));
+                    }
                     SkillEffects.apply(p, d); // stades et compétences : santé, dégâts, vitesse, armure
                     // Pas de markDirty : l'énergie est sauvegardée avec le flush périodique / la déconnexion.
                     if (Progression.regen(d, REGEN_INTERVAL_TICKS / 20f)) syncProgress(p);
@@ -131,6 +137,7 @@ public class DragonQueenMod implements ModInitializer {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             com.dragonqueen.infection.Infection.onDisconnect(handler.getPlayer().getUUID());
             com.dragonqueen.flight.Flight.onDisconnect(handler.getPlayer().getUUID());
+            com.dragonqueen.abilities.Abilities.onDisconnect(handler.getPlayer().getUUID());
             if (store != null) store.saveAndUnload(handler.getPlayer().getUUID());
         });
 

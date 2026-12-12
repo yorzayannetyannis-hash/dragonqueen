@@ -7,7 +7,9 @@ import com.dragonqueen.skills.Skills;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Abilities;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -24,6 +26,7 @@ public final class Flight {
     public static final int MIN_STAGE = 3;
     private static final float COST_PER_CALL = 4.0f; // par appel (0,5 s) => 8 d'énergie par seconde
     private static final Set<UUID> granted = new HashSet<>();
+    private static final Map<UUID, net.minecraft.world.phys.Vec3> lastPos = new HashMap<>();
 
     public static void tick(ServerPlayer p, PlayerData d) {
         boolean creativeLike = p.isCreative() || p.isSpectator();
@@ -55,6 +58,17 @@ public final class Flight {
             ab.flying = false;
             changed = true;
         }
+        // Sans la compétence « Vol stationnaire », rester immobile en l'air fait redescendre doucement.
+        if (ab.flying && Skills.level(d, "hover") == 0) {
+            net.minecraft.world.phys.Vec3 now = p.position();
+            net.minecraft.world.phys.Vec3 prev = lastPos.put(id, now);
+            if (prev != null && now.subtract(prev).horizontalDistanceSqr() < 0.04 && Math.abs(now.y - prev.y) < 0.3) {
+                p.setDeltaMovement(0.0, -0.3, 0.0);
+                p.hurtMarked = true;
+            }
+        } else {
+            lastPos.remove(id);
+        }
         if (ab.flying) {
             float cost = COST_PER_CALL * (1.0f - 0.10f * Skills.level(d, "stamina"));
             if (!Progression.tryConsumeEnergy(d, cost)) {
@@ -69,5 +83,6 @@ public final class Flight {
 
     public static void onDisconnect(UUID id) {
         granted.remove(id);
+        lastPos.remove(id);
     }
 }

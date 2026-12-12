@@ -16,6 +16,9 @@ public final class PowerInfo {
             new Power(7, "Y", "Explosion draconique", 60f, 3, 10000),
             new Power(8, "K", "Aura de la Reine", 50f, 4, 20000),
             new Power(9, "N", "Vague de la lame", 35f, 4, 2500),
+            new Power(10, "M", "Lame chargée (maintenir)", 45f, 4, 6000),
+            new Power(12, "U", "Ultime de la lame", 100f, 5, 40000),
+            new Power(13, "L", "Dégainer / ranger la lame", 0f, 4, 1000),
     };
 
     public static Power get(int id) {
