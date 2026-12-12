@@ -59,7 +59,7 @@ public class DragonQueenClient implements ClientModInitializer {
 
         // Touche H : ouvrir l'arbre de compétences (Dragons de naissance uniquement).
         openTree = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.dragonqueen.open_tree", InputConstants.Type.KEYSYM, InputConstants.KEY_H, CATEGORY));
+                "key.dragonqueen.open_tree", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, CATEGORY));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openTree.consumeClick()) {
                 if (ClientOriginState.get() == Origin.DRAGON) {
