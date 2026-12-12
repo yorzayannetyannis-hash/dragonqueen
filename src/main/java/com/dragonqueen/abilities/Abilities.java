@@ -251,6 +251,5 @@ public final class Abilities {
             len = 1.0;
         }
         e.push(dx / len * strength, 0.35, dz / len * strength);
-        e.hurtMarked = true;
     }
 }

@@ -63,8 +63,10 @@ public final class Flight {
             net.minecraft.world.phys.Vec3 now = p.position();
             net.minecraft.world.phys.Vec3 prev = lastPos.put(id, now);
             if (prev != null && now.subtract(prev).horizontalDistanceSqr() < 0.04 && Math.abs(now.y - prev.y) < 0.3) {
-                p.setDeltaMovement(0.0, -0.3, 0.0);
-                p.hurtMarked = true;
+                // Descente douce : on abaisse le joueur de 0,4 bloc s'il y a la place en dessous.
+                if (p.level().noCollision(p, p.getBoundingBox().move(0.0, -0.4, 0.0))) {
+                    p.teleportTo(now.x, now.y - 0.4, now.z);
+                }
             }
         } else {
             lastPos.remove(id);
