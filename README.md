@@ -52,6 +52,15 @@ Conseil : génère un projet vide avec le générateur de template de fabricmc.n
   tous les points), arbre de l'Humain infecté, liens dessinés entre compétences.
 - `tests/SkillsCheck.java` : 20 vérifications passées (achats, prérequis, remboursement, triche, données corrompues).
 
+## Étape 5 : arbre en réseau
+- L'arbre (touche H) est maintenant une carte : glisser pour déplacer, molette pour zoomer, mini-carte
+  en bas à gauche, nœuds reliés par des lignes, 6 raretés (petit, moyen, majeur, rare, légendaire, ultime).
+- Les positions sont calculées automatiquement depuis les prérequis (`skills/SkillLayout.java`) :
+  ajouter une compétence dans `Skills.java` suffit à la placer sur la carte.
+- Le réseau compte 28 nœuds pour l'instant ; il grossira avec les pouvoirs réels. Seuls 2 nœuds ont un effet.
+- `tests/SkillLayoutCheck.java` : vérifie positions, absence de chevauchement, prérequis, 6 raretés.
+- API à surveiller à la compilation : `MouseButtonEvent` (clic, glisser), `mouseScrolled`.
+
 ## Pas encore fait (étapes suivantes)
 Pouvoirs, Queen's Blade, vol, dragon, arbre de compétences, infection,
 modèles 3D, touches, commandes `infection`, `power`, `blade`, `dragon`, `reload`/config.
