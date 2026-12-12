@@ -199,6 +199,10 @@ public class DragonQueenMod implements ModInitializer {
             com.dragonqueen.infection.Infection.propose(p);
             return;
         }
+        if (powerId >= 3) {
+            com.dragonqueen.abilities.Abilities.use(p, store.get(p.getUUID()), powerId);
+            return;
+        }
         if (powerId != 1) return;
         PlayerData d = store.get(p.getUUID());
         if (!d.isDragon() || d.stage < 2 || !(p.level() instanceof ServerLevel sl)) return;
@@ -210,7 +214,7 @@ public class DragonQueenMod implements ModInitializer {
             return;
         }
         lastTeleport.put(p.getUUID(), now);
-        double range = d.stage >= 4 ? 24.0 : 16.0;
+        double range = (d.stage >= 4 ? 24.0 : 16.0) + 4.0 * Skills.level(d, "teleport");
         net.minecraft.world.phys.HitResult hit = p.pick(range, 1.0f, false);
         net.minecraft.world.phys.Vec3 target = hit.getLocation();
         if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {

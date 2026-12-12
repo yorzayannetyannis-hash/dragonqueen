@@ -10,7 +10,13 @@
   "dragonqueen.origin.dragon.l3": "path to the Queen.",
   "dragonqueen.origin.confirm_hint": "This choice is permanent.",
   "key.category.dragonqueen.main": "Dragon Queen",
-  "key.dragonqueen.blood": "Dragon Blood (infection)",
-  "key.dragonqueen.teleport": "Dragon teleport",
-  "key.dragonqueen.open_tree": "Skill tree"
+  "key.dragonqueen.open_tree": "Skill tree",
+  "key.dragonqueen.power_1": "Teleport",
+  "key.dragonqueen.power_2": "Dragon Blood",
+  "key.dragonqueen.power_3": "End Breath",
+  "key.dragonqueen.power_4": "Dragon Flames",
+  "key.dragonqueen.power_5": "Royal Roar",
+  "key.dragonqueen.power_6": "Dragon Claws",
+  "key.dragonqueen.power_7": "Dragon Explosion",
+  "key.dragonqueen.power_8": "Queen's Aura"
 }

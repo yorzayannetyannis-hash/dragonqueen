@@ -10,7 +10,13 @@
   "dragonqueen.origin.dragon.l3": "chemin vers la Reine.",
   "dragonqueen.origin.confirm_hint": "Ce choix est définitif.",
   "key.category.dragonqueen.main": "Dragon Queen",
-  "key.dragonqueen.blood": "Sang de Dragon (infection)",
-  "key.dragonqueen.teleport": "Téléportation draconique",
-  "key.dragonqueen.open_tree": "Arbre de compétences"
+  "key.dragonqueen.open_tree": "Arbre de compétences",
+  "key.dragonqueen.power_1": "Téléportation",
+  "key.dragonqueen.power_2": "Sang de Dragon",
+  "key.dragonqueen.power_3": "Souffle de l'End",
+  "key.dragonqueen.power_4": "Flammes draconiques",
+  "key.dragonqueen.power_5": "Rugissement royal",
+  "key.dragonqueen.power_6": "Griffes draconiques",
+  "key.dragonqueen.power_7": "Explosion draconique",
+  "key.dragonqueen.power_8": "Aura de la Reine"
 }

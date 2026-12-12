@@ -1,0 +1,153 @@
+package com.dragonqueen.abilities;
+
+import com.dragonqueen.DragonQueenMod;
+import com.dragonqueen.data.PlayerData;
+import com.dragonqueen.progression.Progression;
+import com.dragonqueen.skills.Skills;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Pouvoirs offensifs (Souffle de l'End, Flammes draconiques, Rugissement royal). Tout est calculé côté
+ * serveur : stade, énergie, temps de recharge, dégâts. Les créatures non-joueurs sont les seules touchées
+ * (pas de PvP involontaire). Les compétences de l'arbre modifient réellement dégâts, portée et coût.
+ */
+public final class Abilities {
+    private Abilities() {}
+
+    private static final Map<String, Long> lastUse = new HashMap<>();
+
+    /** Rend true si le pouvoir a été géré (même refusé) ; false si l'id n'est pas un pouvoir offensif. */
+    public static boolean use(ServerPlayer p, PlayerData d, int powerId) {
+        if (powerId < 3 || powerId > 8) return false;
+        PowerInfo.Power pw = PowerInfo.get(powerId);
+        if (pw == null || !d.isDragon() || d.stage < pw.minStage() || !(p.level() instanceof ServerLevel sl)) return true;
+        String key = p.getUUID() + ":" + powerId;
+        long now = System.currentTimeMillis();
+        Long last = lastUse.get(key);
+        if (last != null && now - last < pw.cooldownMs()) return true;
+
+        double costMul = powerId == 3 || powerId == 4 ? 1.0 - 0.08 * Skills.level(d, "breath_cost") : 1.0;
+        float cost = (float) (pw.cost() * costMul);
+        if (!Progression.tryConsumeEnergy(d, cost)) {
+            p.sendSystemMessage(Component.literal("§cPas assez d'énergie draconique (" + Math.round(cost) + " requis)."));
+            return true;
+        }
+        lastUse.put(key, now);
+        double magic = 1.0 + 0.10 * Skills.level(d, "magic");
+        switch (powerId) {
+            case 3 -> cone(p, sl, d, 10 + 2 * Skills.level(d, "breath_range"),
+                    (5 + 1.5 * d.stage) * (1 + 0.10 * Skills.level(d, "end_breath")) * magic, false);
+            case 4 -> cone(p, sl, d, 8 + 2 * Skills.level(d, "breath_range"),
+                    (3 + d.stage) * (1 + 0.10 * Skills.level(d, "flames")) * magic, true);
+            case 5 -> roar(p, sl, d, 7 * (1 + 0.10 * Skills.level(d, "roar")), (4 + d.stage) * magic);
+            case 6 -> claws(p, sl, (4 + 1.2 * d.stage) * (1 + 0.10 * Skills.level(d, "claws")));
+            case 7 -> explosion(p, sl, 5 * (1 + 0.10 * Skills.level(d, "explosion")), (8 + 3.0 * d.stage) * magic);
+            case 8 -> aura(p, sl, 1 + 0.10 * Skills.level(d, "aura"));
+            default -> { }
+        }
+        DragonQueenMod.syncProgress(p);
+        return true;
+    }
+
+    private static boolean hittable(Player self, LivingEntity e) {
+        return e != self && e.isAlive() && !(e instanceof Player);
+    }
+
+    /** Souffle en cône devant le joueur ; `fire` = flammes (met le feu) sinon souffle de l'End. */
+    private static void cone(ServerPlayer p, ServerLevel sl, PlayerData d, double range, double dmg, boolean fire) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 look = p.getLookAngle();
+        for (double t = 1.0; t <= range; t += 0.8) {
+            Vec3 pt = eye.add(look.scale(t));
+            if (fire) {
+                sl.sendParticles(ParticleTypes.FLAME, pt.x, pt.y, pt.z, 3, 0.15 + t * 0.03, 0.15 + t * 0.03, 0.15 + t * 0.03, 0.01);
+            } else {
+                sl.sendParticles(ParticleTypes.WITCH, pt.x, pt.y, pt.z, 3, 0.2 + t * 0.03, 0.2 + t * 0.03, 0.2 + t * 0.03, 0.01);
+                sl.sendParticles(ParticleTypes.END_ROD, pt.x, pt.y, pt.z, 1, 0.1, 0.1, 0.1, 0.02);
+            }
+        }
+        List<LivingEntity> near = sl.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(range));
+        for (LivingEntity e : near) {
+            if (!hittable(p, e)) continue;
+            Vec3 to = e.position().add(0, e.getBbHeight() / 2, 0).subtract(eye);
+            double dist = to.length();
+            if (dist > range || dist < 0.01 || to.normalize().dot(look) < 0.8) continue;
+            e.hurtServer(sl, sl.damageSources().indirectMagic(p, p), (float) dmg);
+            if (fire) e.igniteForSeconds(4);
+        }
+    }
+
+    /** Onde de choc autour du joueur : dégâts et recul. */
+    private static void roar(ServerPlayer p, ServerLevel sl, PlayerData d, double radius, double dmg) {
+        for (int i = 0; i < 36; i++) {
+            double a = i * (Math.PI * 2 / 36);
+            for (double r = 1.5; r <= radius; r += 1.5) {
+                sl.sendParticles(ParticleTypes.WITCH, p.getX() + Math.cos(a) * r, p.getY() + 0.5, p.getZ() + Math.sin(a) * r,
+                        1, 0.05, 0.05, 0.05, 0.0);
+            }
+        }
+        sl.sendParticles(ParticleTypes.POOF, p.getX(), p.getY() + 1.0, p.getZ(), 30, 0.6, 0.6, 0.6, 0.1);
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius))) {
+            if (!hittable(p, e) || e.distanceTo(p) > radius) continue;
+            e.hurtServer(sl, sl.damageSources().indirectMagic(p, p), (float) dmg);
+            e.knockback(1.2, p.getX() - e.getX(), p.getZ() - e.getZ());
+        }
+    }
+
+    /** Griffes draconiques : large coup de griffes devant le joueur. */
+    private static void claws(ServerPlayer p, ServerLevel sl, double dmg) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 look = p.getLookAngle();
+        Vec3 c = eye.add(look.scale(2.0));
+        sl.sendParticles(ParticleTypes.SWEEP_ATTACK, c.x, c.y, c.z, 3, 0.6, 0.3, 0.6, 0.0);
+        sl.sendParticles(ParticleTypes.WITCH, c.x, c.y, c.z, 14, 0.7, 0.4, 0.7, 0.05);
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(4.5))) {
+            if (!hittable(p, e)) continue;
+            Vec3 to = e.position().add(0, e.getBbHeight() / 2, 0).subtract(eye);
+            double dist = to.length();
+            if (dist > 4.5 || dist < 0.01 || to.normalize().dot(look) < 0.45) continue;
+            e.hurtServer(sl, sl.damageSources().indirectMagic(p, p), (float) dmg);
+        }
+    }
+
+    /** Explosion draconique : explosion magique à l'endroit visé (sans détruire de blocs). */
+    private static void explosion(ServerPlayer p, ServerLevel sl, double radius, double dmg) {
+        net.minecraft.world.phys.HitResult hit = p.pick(20.0, 1.0f, false);
+        Vec3 at = hit.getLocation();
+        sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 0.5, at.z, 1, 0.0, 0.0, 0.0, 0.0);
+        sl.sendParticles(ParticleTypes.WITCH, at.x, at.y + 0.8, at.z, 80, radius * 0.4, 0.6, radius * 0.4, 0.1);
+        sl.sendParticles(ParticleTypes.PORTAL, at.x, at.y + 0.8, at.z, 80, radius * 0.4, 0.8, radius * 0.4, 0.5);
+        net.minecraft.world.phys.AABB box = new net.minecraft.world.phys.AABB(at, at).inflate(radius);
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box)) {
+            if (!hittable(p, e) || e.position().distanceTo(at) > radius) continue;
+            e.hurtServer(sl, sl.damageSources().indirectMagic(p, p), (float) dmg);
+            e.knockback(0.8, at.x - e.getX(), at.z - e.getZ());
+        }
+    }
+
+    /** Aura de la Reine : vitesse, force et résistance temporaires, avec ondes violettes. */
+    private static void aura(ServerPlayer p, ServerLevel sl, double power) {
+        int ticks = (int) Math.round(200 * power); // 10 s de base
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, ticks, 1));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.STRENGTH, ticks, 0));
+        p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, ticks, 0));
+        for (int ring = 1; ring <= 4; ring++) {
+            for (int i = 0; i < 24; i++) {
+                double a = i * (Math.PI * 2 / 24);
+                sl.sendParticles(ParticleTypes.WITCH, p.getX() + Math.cos(a) * ring, p.getY() + 0.2 + ring * 0.3,
+                        p.getZ() + Math.sin(a) * ring, 1, 0.0, 0.0, 0.0, 0.0);
+            }
+        }
+        sl.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1.0, p.getZ(), 20, 0.5, 0.9, 0.5, 0.05);
+    }
+}

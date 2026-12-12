@@ -34,8 +34,6 @@ public class DragonQueenClient implements ClientModInitializer {
      * de touches qui ne font rien.
      */
     private static KeyMapping openTree;
-    private static KeyMapping teleportKey;
-    private static KeyMapping bloodKey;
 
     @Override
     public void onInitializeClient() {
@@ -85,19 +83,20 @@ public class DragonQueenClient implements ClientModInitializer {
         // Touche H : ouvrir l'arbre de compétences (Dragons de naissance uniquement).
         openTree = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.dragonqueen.open_tree", InputConstants.Type.KEYBOARD, InputConstants.KEY_H, CATEGORY));
-        teleportKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.dragonqueen.teleport", InputConstants.Type.KEYBOARD, InputConstants.KEY_V, CATEGORY));
-        bloodKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.dragonqueen.blood", InputConstants.Type.KEYBOARD, InputConstants.KEY_X, CATEGORY));
+        // Une touche par pouvoir (lettre définie dans PowerInfo ; reconfigurable dans Options > Commandes).
+        final var powers = com.dragonqueen.abilities.PowerInfo.ALL;
+        final KeyMapping[] powerKeys = new KeyMapping[powers.length];
+        for (int i = 0; i < powers.length; i++) {
+            powerKeys[i] = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                    "key.dragonqueen.power_" + powers[i].id(), InputConstants.Type.KEYBOARD,
+                    (int) powers[i].key().charAt(0), CATEGORY));
+        }
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (bloodKey.consumeClick()) {
-                if (ClientOriginState.get() == Origin.DRAGON && ClientProgressState.stage >= 2) {
-                    ClientPlayNetworking.send(new ModPackets.UsePowerC2S(2));
-                }
-            }
-            while (teleportKey.consumeClick()) {
-                if (ClientOriginState.get() == Origin.DRAGON && ClientProgressState.stage >= 2) {
-                    ClientPlayNetworking.send(new ModPackets.UsePowerC2S(1));
+            for (int i = 0; i < powers.length; i++) {
+                while (powerKeys[i].consumeClick()) {
+                    if (ClientOriginState.get() == Origin.DRAGON && ClientProgressState.stage >= powers[i].minStage()) {
+                        ClientPlayNetworking.send(new ModPackets.UsePowerC2S(powers[i].id()));
+                    }
                 }
             }
         });

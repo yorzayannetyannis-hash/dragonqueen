@@ -141,6 +141,11 @@ public class PlayerDataStore {
         if (d.schemaVersion < 2 && d.isDragon() && d.stage == 0) {
             com.dragonqueen.progression.Progression.onOriginChanged(d);
         }
+        // v3 -> v4 : un Dragon qui n'a encore rien dépensé ni reçu de points reçoit les points de départ
+        // (ceux qui avaient choisi avant leur introduction ne pouvaient rien acheter).
+        if (d.schemaVersion < 4 && d.isDragon() && d.skillPoints == 0 && d.skills.isEmpty()) {
+            d.skillPoints = com.dragonqueen.progression.Progression.STARTER_SKILL_POINTS;
+        }
         com.dragonqueen.progression.Progression.sanitize(d);
         d.schemaVersion = PlayerData.SCHEMA_VERSION;
         return d;

@@ -165,11 +165,84 @@ public class SkillTreeScreen extends Screen {
         }
     }
 
+    private static int branchColor(Skills.Branch b) {
+        return switch (b) {
+            case PUISSANCE -> 0xFFB45CFF;
+            case FLAMMES -> 0xFFD0455F;
+            case MOBILITE -> 0xFF7F8CFF;
+            case ROYAL -> 0xFFE3B8FF;
+            case BLADE -> 0xFF9A3DEB;
+            case DRAGON -> 0xFFA66BCF;
+        };
+    }
+
+    private static int withAlpha(int rgb, int a) {
+        return (a << 24) | (rgb & 0xFFFFFF);
+    }
+
     private int edgeColor(Skills.Skill child) {
-        if (levelOf(child) > 0) return PURPLE_BRIGHT;
+        int bc = branchColor(child.branch());
+        if (levelOf(child) > 0) return bc;
         Skills.Skill parent = child.prereq() == null ? null : Skills.get(child.prereq());
         boolean parentOwned = parent == null || levelOf(parent) > 0;
-        return parentOwned ? 0xFF6A35AD : 0xFF2E1A4A;
+        return parentOwned ? UiStyle.lerp(0xFF1A0E2B, bc, 0.55f) : 0xFF2A1840;
+    }
+
+    private void diamondMap(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {
+        for (int dy = -r; dy <= r; dy++) {
+            int half = r - Math.abs(dy);
+            fillMap(g, cx - half, cy + dy, cx + half + 1, cy + dy + 1, color);
+        }
+    }
+
+    /** Carré aux coins coupés (petits nœuds). */
+    private void roundMap(GuiGraphicsExtractor g, int cx, int cy, int half, int color) {
+        fillMap(g, cx - half + 1, cy - half, cx + half - 1, cy + half, color);
+        fillMap(g, cx - half, cy - half + 1, cx + half, cy + half - 1, color);
+    }
+
+    private void ringMap(GuiGraphicsExtractor g, int cx, int cy, double rad, int color) {
+        int steps = Math.max(32, (int) (rad * 1.2));
+        for (int i = 0; i < steps; i++) {
+            double a = i * (Math.PI * 2 / steps);
+            int x = cx + (int) Math.round(Math.cos(a) * rad);
+            int y = cy + (int) Math.round(Math.sin(a) * rad);
+            fillMap(g, x, y, x + 1, y + 1, color);
+        }
+    }
+
+    /** Fond non uniforme : dégradé, lueur centrale, anneaux, lueurs de branches et étoiles qui scintillent. */
+    private void drawBackground(GuiGraphicsExtractor g) {
+        int bands = 28;
+        for (int i = 0; i < bands; i++) {
+            int y0 = my0 + (my1 - my0) * i / bands, y1 = my0 + (my1 - my0) * (i + 1) / bands;
+            g.fill(mx0, y0, mx1, y1, UiStyle.lerp(0xFF220F3D, 0xFF06030B, i / (bands - 1f)));
+        }
+        int hx = sx(0), hy = sy(0);
+        for (int k = 9; k >= 1; k--) {
+            diamondMap(g, hx, hy, (int) Math.round(k * 34 * zoom), withAlpha(PURPLE, 0x0E));
+        }
+        for (double r : new double[]{95, 165, 235}) {
+            ringMap(g, hx, hy, r * zoom, 0x30B066FF);
+        }
+        // Lueur douce autour de chaque nœud, teintée par sa branche.
+        for (Skills.Skill s : Skills.all()) {
+            SkillLayout.Pos p = SkillLayout.pos(s.id());
+            int r = (int) Math.round((halfOf(s) + 10) * 1.6);
+            diamondMap(g, sx(p.x()), sy(p.y()), r, withAlpha(branchColor(s.branch()), 0x10));
+        }
+        long t = System.currentTimeMillis();
+        for (int i = 0; i < 150; i++) {
+            long h = (i + 1) * 0x9E3779B97F4A7C15L;
+            h ^= (h >>> 29);
+            double wx = ((h >>> 8) & 1023) - 512, wy = ((h >>> 24) & 1023) - 512;
+            double phase = ((h >>> 40) & 255) / 40.0;
+            int px = (int) Math.round(centerX() + wx * zoom * 0.75), py = (int) Math.round(centerY() + wy * zoom * 0.75);
+            double br = 0.5 + 0.5 * Math.sin(t * 0.002 + phase);
+            int c = withAlpha(i % 5 == 0 ? 0xFFB8F0 : 0xCDB0FF, (int) (70 + br * 160));
+            int sz = i % 9 == 0 ? 2 : 1;
+            fillMap(g, px, py, px + sz, py + sz, c);
+        }
     }
 
     @Override
@@ -185,6 +258,7 @@ public class SkillTreeScreen extends Screen {
         g.text(this.font, Component.literal("Points : " + ClientProgressState.skillPoints),
                 dx0, pt + 9, GOLD, true);
         g.fill(mx0, my0, mx1, my1, MAPBG);
+        drawBackground(g);
 
         int thick = Math.max(1, (int) Math.round(zoom * 1.5));
         int hubX = sx(0), hubY = sy(0);
@@ -193,18 +267,23 @@ public class SkillTreeScreen extends Screen {
         for (Skills.Skill s : Skills.all()) {
             SkillLayout.Pos p = SkillLayout.pos(s.id());
             int x2 = sx(p.x()), y2 = sy(p.y());
-            if (s.prereq() == null) {
-                line(g, hubX, hubY, x2, y2, edgeColor(s), thick);
-            } else {
+            int ex = hubX, ey = hubY;
+            if (s.prereq() != null) {
                 SkillLayout.Pos q = SkillLayout.pos(s.prereq());
-                line(g, sx(q.x()), sy(q.y()), x2, y2, edgeColor(s), thick);
+                ex = sx(q.x());
+                ey = sy(q.y());
             }
+            int ec = edgeColor(s);
+            line(g, ex - 1, ey - 1, x2 - 1, y2 - 1, withAlpha(ec, 0x38), thick + 2); // halo
+            line(g, ex, ey, x2, y2, ec, thick);
         }
 
         // 2) Nœud d'origine
-        int hh = Math.max(4, (int) Math.round(8 * zoom));
-        fillMap(g, hubX - hh - 1, hubY - hh - 1, hubX + hh + 1, hubY + hh + 1, WHITE);
-        fillMap(g, hubX - hh, hubY - hh, hubX + hh, hubY + hh, PURPLE);
+        int hh = Math.max(5, (int) Math.round(9 * zoom));
+        diamondMap(g, hubX, hubY, hh + 3, withAlpha(GOLD, 0x90));
+        diamondMap(g, hubX, hubY, hh + 1, WHITE);
+        diamondMap(g, hubX, hubY, hh, PURPLE);
+        diamondMap(g, hubX, hubY, Math.max(2, hh / 2), WHITE);
 
         // 3) Libellés de branches
         for (Skills.Branch b : Skills.Branch.values()) {
@@ -228,10 +307,16 @@ public class SkillTreeScreen extends Screen {
             if (tx >= mx0) g.text(this.font, Component.literal(label), tx + 4, ty + 3, WHITE, false);
         }
 
+        // Cadre de la carte
+        g.fill(mx0 - 1, my0 - 1, mx1 + 1, my0, 0xFF6A35AD);
+        g.fill(mx0 - 1, my1, mx1 + 1, my1 + 1, 0xFF6A35AD);
+        g.fill(mx0 - 1, my0, mx0, my1, 0xFF6A35AD);
+        g.fill(mx1, my0, mx1 + 1, my1, 0xFF6A35AD);
+
         drawMiniMap(g);
         drawDetails(g);
 
-        g.text(this.font, Component.literal("Glisser : déplacer   Molette : zoom"),
+        g.text(this.font, Component.literal("Glisser : déplacer   Molette : zoom   Double-clic : améliorer"),
                 mx0 + 4, my0 + 3, SOFT, true);
         resetButton.setMessage(Component.literal(resetArmed ? "Confirmer ?" : "Réinitialiser"));
         super.extractRenderState(g, mouseX, mouseY, delta);
@@ -243,27 +328,44 @@ public class SkillTreeScreen extends Screen {
         int half = halfOf(s);
         SkillLayout.Rarity rarity = SkillLayout.rarity(s);
         State st = stateOf(s);
+        int bc = branchColor(s.branch());
+        boolean sharp = rarity != SkillLayout.Rarity.SMALL && rarity != SkillLayout.Rarity.MEDIUM;
+        boolean top = rarity == SkillLayout.Rarity.LEGENDARY || rarity == SkillLayout.Rarity.ULTIMATE;
+        int r = sharp ? half + 2 : half;
 
-        // Halo de rareté : légendaire = or ; ultime = rouge sombre + or
-        if (rarity == SkillLayout.Rarity.ULTIMATE) {
-            fillMap(g, x - half - 5, y - half - 5, x + half + 5, y + half + 5, DARK_RED);
-        }
-        if (rarity == SkillLayout.Rarity.LEGENDARY || rarity == SkillLayout.Rarity.ULTIMATE) {
-            fillMap(g, x - half - 3, y - half - 3, x + half + 3, y + half + 3, GOLD);
-            fillMap(g, x - half - 2, y - half - 2, x + half + 2, y + half + 2, PANEL);
+        // Halos : rare = teinte de branche ; légendaire = or ; ultime = rouge sombre puis or
+        if (rarity == SkillLayout.Rarity.ULTIMATE) diamondMap(g, x, y, r + 8, withAlpha(DARK_RED, 0xC0));
+        if (top) {
+            diamondMap(g, x, y, r + 5, GOLD);
+            diamondMap(g, x, y, r + 4, PANEL);
+        } else if (rarity == SkillLayout.Rarity.RARE) {
+            diamondMap(g, x, y, r + 3, withAlpha(bc, 0x80));
         }
         if (isSelected) {
-            fillMap(g, x - half - 2, y - half - 2, x + half + 2, y + half + 2, WHITE);
+            if (sharp) diamondMap(g, x, y, r + 2, WHITE); else roundMap(g, x, y, half + 2, WHITE);
+        }
+        // AVAILABLE : halo pulsant pour montrer ce qui est achetable
+        if (st == State.AVAILABLE) {
+            double pulse = 0.5 + 0.5 * Math.sin(System.currentTimeMillis() * 0.005);
+            int pa = (int) (60 + pulse * 120);
+            if (sharp) diamondMap(g, x, y, r + 3, withAlpha(WHITE, pa)); else roundMap(g, x, y, half + 3, withAlpha(WHITE, pa));
         }
         int border, fill;
         switch (st) {
-            case OWNED -> { border = 0xFFD9B8FF; fill = PURPLE; }
-            case AVAILABLE -> { border = WHITE; fill = 0xFF3A1566; }
-            case LOCKED -> { border = GREY; fill = 0xFF1B1228; }
+            case OWNED -> { border = UiStyle.lerp(bc, WHITE, 0.45f); fill = UiStyle.lerp(0xFF2A1450, bc, 0.7f); }
+            case AVAILABLE -> { border = WHITE; fill = UiStyle.lerp(0xFF1B1030, bc, 0.35f); }
+            case LOCKED -> { border = UiStyle.lerp(0xFF3A2C4D, bc, 0.3f); fill = 0xFF1B1228; }
             default -> { border = 0xFF4A3F5C; fill = 0xFF120C1C; }
         }
-        fillMap(g, x - half, y - half, x + half, y + half, border);
-        fillMap(g, x - half + 1, y - half + 1, x + half - 1, y + half - 1, fill);
+        if (sharp) {
+            diamondMap(g, x, y, r, border);
+            diamondMap(g, x, y, Math.max(1, r - 2), fill);
+            if (st == State.OWNED) diamondMap(g, x, y, Math.max(1, r / 3), WHITE);
+        } else {
+            roundMap(g, x, y, half, border);
+            roundMap(g, x, y, Math.max(1, half - 1), fill);
+            if (st == State.OWNED) fillMap(g, x - 1, y - 1, x + 1, y + 1, WHITE);
+        }
 
         int lvl = levelOf(s);
         if (lvl > 0 && half >= 6 && x - 3 >= mx0 && x + 6 <= mx1 && y - 4 >= my0 && y + 6 <= my1) {
@@ -360,13 +462,17 @@ public class SkillTreeScreen extends Screen {
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (super.mouseClicked(event, doubleClick)) return true; // boutons
-        if (event.button() == 0 && inMap(event.x(), event.y())) {
+        if ((event.button() == 0 || event.button() == 1) && inMap(event.x(), event.y())) {
             Skills.Skill h = hit(event.x(), event.y());
             if (h != null) {
                 selected = h;
                 resetArmed = false;
+                // Double-clic ou clic droit sur un nœud achetable : amélioration directe.
+                if ((doubleClick || event.button() == 1) && stateOf(h) != State.SOON && reasonFor(h) == null) {
+                    ClientPlayNetworking.send(new ModPackets.BuySkillC2S(h.id()));
+                }
             }
-            dragging = true;
+            if (event.button() == 0) dragging = true;
             return true;
         }
         return false;

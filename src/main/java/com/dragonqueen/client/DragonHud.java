@@ -15,27 +15,34 @@ import net.minecraft.network.chat.Component;
 public final class DragonHud {
     private DragonHud() {}
 
-    /** Emplacement de pouvoir à droite de la barre d'objets : touche, symbole, coût. */
-    private static void powerSlot(GuiGraphicsExtractor g, Minecraft mc, String key, int cost, boolean ready,
-                                  int slotX, int slotY) {
+    /** Emplacement de pouvoir : touche, symbole, coût. Grisé si le stade ou l'énergie manque. */
+    private static void powerSlot(GuiGraphicsExtractor g, Minecraft mc, com.dragonqueen.abilities.PowerInfo.Power pw,
+                                  int slotX, int slotY, int accent) {
+        boolean unlocked = ClientProgressState.stage >= pw.minStage();
+        boolean ready = unlocked && ClientProgressState.energy >= pw.cost();
         UiStyle.panel(g, slotX, slotY, slotX + 24, slotY + 24);
-        int c = ready ? UiStyle.PURPLE_LIGHT : UiStyle.GREY;
-        // Symbole de téléportation : anneaux concentriques autour d'un noyau.
-        UiStyle.diamond(g, slotX + 12, slotY + 10, 6, ready ? UiStyle.PURPLE_DIM : 0xFF2A2433);
-        UiStyle.diamond(g, slotX + 12, slotY + 10, 4, c);
-        UiStyle.diamond(g, slotX + 12, slotY + 10, 2, ready ? UiStyle.WHITE : UiStyle.GREY);
-        g.text(mc.font, Component.literal(key), slotX + 2, slotY + 2, UiStyle.GOLD, true);
-        g.text(mc.font, Component.literal(String.valueOf(cost)), slotX + 12 - mc.font.width(String.valueOf(cost)) / 2,
-                slotY + 26, c, true);
+        int c = ready ? accent : UiStyle.GREY;
+        UiStyle.diamond(g, slotX + 12, slotY + 11, 6, ready ? UiStyle.PURPLE_DIM : 0xFF2A2433);
+        UiStyle.diamond(g, slotX + 12, slotY + 11, 4, c);
+        UiStyle.diamond(g, slotX + 12, slotY + 11, 2, ready ? UiStyle.WHITE : UiStyle.GREY);
+        g.text(mc.font, Component.literal(pw.key()), slotX + 2, slotY + 2, unlocked ? UiStyle.GOLD : UiStyle.GREY, true);
+        String cost = unlocked ? String.valueOf(Math.round(pw.cost())) : "St." + pw.minStage();
+        g.text(mc.font, Component.literal(cost), slotX + 12 - mc.font.width(cost) / 2, slotY + 26, c, true);
     }
 
     public static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
         if (ClientOriginState.get() != Origin.DRAGON) return;
         Minecraft mc = Minecraft.getInstance();
-        if (ClientProgressState.stage >= 2) {
-            int sw = mc.getWindow().getGuiScaledWidth();
-            int sh = mc.getWindow().getGuiScaledHeight();
-            powerSlot(g, mc, "V", 25, ClientProgressState.energy >= 25, sw / 2 + 98, sh - 40);
+        int sw = mc.getWindow().getGuiScaledWidth();
+        int sh = mc.getWindow().getGuiScaledHeight();
+        // Pouvoirs : deux colonnes sur le bord droit de l'écran, quatre emplacements par colonne.
+        int[] accents = {UiStyle.PURPLE_LIGHT, UiStyle.PURPLE, UiStyle.RED_LIGHT, UiStyle.SOFT};
+        var powers = com.dragonqueen.abilities.PowerInfo.ALL;
+        int rows = (powers.length + 1) / 2;
+        int top = Math.max(12, sh / 2 - rows * 18);
+        for (int i = 0; i < powers.length; i++) {
+            int col = i / rows, row = i % rows;
+            powerSlot(g, mc, powers[i], sw - 34 - col * 30, top + row * 37, accents[i % accents.length]);
         }
 
         int x = 12, y = 12, w = 150;

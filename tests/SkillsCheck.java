@@ -18,7 +18,7 @@ public class SkillsCheck {
     check(Skills.tryBuy(d,"energy_regen")!=null, "Flux draconique exige niveau 3 du joueur");
     d.level=3; check(Skills.tryBuy(d,"energy_regen")==null, "Flux draconique OK au niveau 3 avec prérequis");
     check(Math.abs(Progression.regenPerSecond(d)-3f*1.1f)<1e-4, "régénération +10 % avec 1 niveau");
-    check("Bientôt disponible".equals(Skills.tryBuy(d,"magic")), "compétence sans effet réel refusée");
+    check("Bientôt disponible".equals(Skills.tryBuy(d,"hover")), "compétence sans effet réel refusée");
     check(Skills.tryBuy(d,"inconnue")!=null && Skills.tryBuy(d,null)!=null, "id inconnu / null refusé");
     d.skills.put("energy_pool",5); d.skillPoints=100;
     check(Skills.tryBuy(d,"energy_pool")!=null, "niveau maximal refusé");
@@ -42,7 +42,7 @@ public class SkillsCheck {
     check(nul.skills!=null, "skills null -> map vide");
     check(Skills.all().size()==30, "30 compétences définies (6 branches)");
     long impl=Skills.all().stream().filter(Skills.Skill::implemented).count();
-    check(impl==6, "6 compétences ont un effet réel pour l'instant");
+    check(impl==15, "15 compétences ont un effet réel pour l'instant");
     System.out.println("TOUS LES TESTS OK");
   }
 }

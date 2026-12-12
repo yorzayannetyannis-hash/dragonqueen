@@ -4,6 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -32,6 +33,10 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
     private final ModelPart tail2;
     private final ModelPart cape;
     private final ModelPart hair;
+    private final ModelPart armR;
+    private final ModelPart armL;
+    private final ModelPart legR;
+    private final ModelPart legL;
 
     public DragonPartsModel(ModelPart root, int stage) {
         super(root);
@@ -43,6 +48,10 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
         this.tail2 = stage >= 2 ? root.getChild("tail2") : null;
         this.cape = stage >= 5 ? root.getChild("cape") : null;
         this.hair = stage >= 5 ? root.getChild("hair") : null;
+        this.armR = stage >= 5 ? root.getChild("arm_r") : null;
+        this.armL = stage >= 5 ? root.getChild("arm_l") : null;
+        this.legR = stage >= 5 ? root.getChild("leg_r") : null;
+        this.legL = stage >= 5 ? root.getChild("leg_l") : null;
     }
 
     public static LayerDefinition createLayer(int stage) {
@@ -59,18 +68,30 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
                     .addBox(4.0f, -10.0f, 0.0f, 1.0f, 3.0f, 1.0f);
         }
         if (stage >= 5) {
-            headCubes.texOffs(32, 0)
-                    .addBox(-4.5f, -9.0f, -4.5f, 9.0f, 1.0f, 1.0f)
-                    .addBox(-4.5f, -9.0f, 3.5f, 9.0f, 1.0f, 1.0f)
-                    .addBox(-4.5f, -9.0f, -3.5f, 1.0f, 1.0f, 7.0f)
-                    .addBox(3.5f, -9.0f, -3.5f, 1.0f, 1.0f, 7.0f)
-                    .addBox(-0.5f, -11.0f, -4.5f, 1.0f, 2.0f, 1.0f)
-                    .addBox(-2.5f, -10.0f, -4.5f, 1.0f, 1.0f, 1.0f)
-                    .addBox(1.5f, -10.0f, -4.5f, 1.0f, 1.0f, 1.0f)
-                    // Frange de cheveux et yeux violets lumineux.
-                    .texOffs(22, 50).addBox(-4.5f, -8.6f, -4.6f, 9.0f, 1.0f, 1.0f)
-                    .texOffs(0, 56).addBox(-3.0f, -4.3f, -4.3f, 2.0f, 1.0f, 1.0f)
-                    .addBox(1.0f, -4.3f, -4.3f, 2.0f, 1.0f, 1.0f);
+            // Visage : boîte légèrement plus grande que la tête pour cacher entièrement le skin de base.
+            headCubes.texOffs(64, 0).addBox(-4.0f, -8.0f, -4.0f, 8.0f, 8.0f, 8.0f, new CubeDeformation(0.6f));
+            // Couronne de hautes pointes noires (comme sur la référence), gemme violette au centre.
+            headCubes.texOffs(0, 0)
+                    .addBox(-0.5f, -17.0f, -3.0f, 1.0f, 9.0f, 1.0f)
+                    .addBox(-2.5f, -15.0f, -3.0f, 1.0f, 7.0f, 1.0f)
+                    .addBox(1.5f, -15.0f, -3.0f, 1.0f, 7.0f, 1.0f)
+                    .addBox(-4.0f, -12.0f, -3.0f, 1.0f, 4.0f, 1.0f)
+                    .addBox(3.0f, -12.0f, -3.0f, 1.0f, 4.0f, 1.0f)
+                    .texOffs(32, 0)
+                    .addBox(-4.8f, -9.0f, -4.9f, 9.6f, 1.0f, 1.0f)
+                    .texOffs(0, 56)
+                    .addBox(-0.8f, -10.2f, -4.8f, 1.6f, 2.4f, 1.0f)
+                    // Petites ailes de chauve-souris sur les côtés de la tête.
+                    .texOffs(0, 0)
+                    .addBox(4.0f, -8.0f, 0.0f, 4.0f, 1.0f, 3.0f)
+                    .addBox(7.0f, -9.0f, 1.0f, 2.0f, 1.0f, 2.0f)
+                    .addBox(-8.0f, -8.0f, 0.0f, 4.0f, 1.0f, 3.0f)
+                    .addBox(-9.0f, -9.0f, 1.0f, 2.0f, 1.0f, 2.0f)
+                    // Oreilles pointues.
+                    .texOffs(11, 56)
+                    .addBox(4.0f, -4.5f, -0.5f, 3.0f, 1.0f, 1.0f)
+                    .addBox(-7.0f, -4.5f, -0.5f, 3.0f, 1.0f, 1.0f)
+;
         }
         root.addOrReplaceChild("head", headCubes, PartPose.ZERO);
 
@@ -92,6 +113,21 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
         }
 
         if (stage >= 5) {
+            // Corps complet : recouvre le skin de base (tronc, bras, jambes), animé par la marche.
+            CubeDeformation def = new CubeDeformation(0.6f);
+            root.addOrReplaceChild("torso", CubeListBuilder.create().texOffs(64, 16)
+                    .addBox(-4.0f, 0.0f, -2.0f, 8.0f, 12.0f, 4.0f, def), PartPose.ZERO);
+            root.addOrReplaceChild("arm_r", CubeListBuilder.create().texOffs(96, 16)
+                    .addBox(-3.0f, -2.0f, -2.0f, 4.0f, 12.0f, 4.0f, def), PartPose.offset(-5.0f, 2.0f, 0.0f));
+            root.addOrReplaceChild("arm_l", CubeListBuilder.create().texOffs(96, 32)
+                    .addBox(-1.0f, -2.0f, -2.0f, 4.0f, 12.0f, 4.0f, def), PartPose.offset(5.0f, 2.0f, 0.0f));
+            root.addOrReplaceChild("leg_r", CubeListBuilder.create().texOffs(64, 32)
+                    .addBox(-2.0f, 0.0f, -2.0f, 4.0f, 12.0f, 4.0f, def), PartPose.offset(-1.9f, 12.0f, 0.0f));
+            root.addOrReplaceChild("leg_l", CubeListBuilder.create().texOffs(80, 32)
+                    .addBox(-2.0f, 0.0f, -2.0f, 4.0f, 12.0f, 4.0f, def), PartPose.offset(1.9f, 12.0f, 0.0f));
+        }
+
+        if (stage >= 5) {
             root.addOrReplaceChild("cape", CubeListBuilder.create().texOffs(0, 36)
                     .addBox(-5.0f, 0.0f, 0.0f, 10.0f, 18.0f, 1.0f), PartPose.offset(0.0f, 0.5f, 2.3f));
             // Armure de la Reine : épaulières, plastron, ceinture dorée, jupe d'armure.
@@ -102,6 +138,22 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
                     .addBox(-5.0f, 11.0f, -3.0f, 10.0f, 7.0f, 6.0f)
                     .texOffs(32, 0)
                     .addBox(-4.5f, 10.0f, -2.6f, 9.0f, 1.0f, 5.2f)
+                    .texOffs(22, 36)
+                    // Pointes d'épaulières.
+                    .addBox(5.0f, -5.5f, -0.5f, 1.0f, 3.0f, 1.0f)
+                    .addBox(7.0f, -5.0f, -2.0f, 1.0f, 2.0f, 1.0f)
+                    .addBox(7.0f, -5.0f, 1.0f, 1.0f, 2.0f, 1.0f)
+                    .addBox(-6.0f, -5.5f, -0.5f, 1.0f, 3.0f, 1.0f)
+                    .addBox(-8.0f, -5.0f, -2.0f, 1.0f, 2.0f, 1.0f)
+                    .addBox(-8.0f, -5.0f, 1.0f, 1.0f, 2.0f, 1.0f)
+                    // Pétales de jupe violets.
+                    .texOffs(42, 50)
+                    .addBox(-5.0f, 12.0f, -3.5f, 3.0f, 8.0f, 1.0f)
+                    .addBox(-1.5f, 12.0f, -3.5f, 3.0f, 9.0f, 1.0f)
+                    .addBox(2.0f, 12.0f, -3.5f, 3.0f, 8.0f, 1.0f)
+                    .addBox(-5.5f, 12.0f, -1.5f, 1.0f, 7.0f, 3.0f)
+                    .addBox(4.5f, 12.0f, -1.5f, 1.0f, 7.0f, 3.0f)
+                    .texOffs(32, 0)
                     .addBox(-0.7f, 2.5f, -3.1f, 1.4f, 1.4f, 0.4f)
                     .addBox(4.5f, -3.6f, -0.5f, 1.0f, 1.0f, 1.0f)
                     .addBox(-5.5f, -3.6f, -0.5f, 1.0f, 1.0f, 1.0f), PartPose.ZERO);
@@ -109,7 +161,7 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
             root.addOrReplaceChild("hair", CubeListBuilder.create().texOffs(22, 50)
                     .addBox(-4.5f, 0.0f, 0.0f, 9.0f, 12.0f, 1.0f), PartPose.offset(0.0f, -7.0f, 4.0f));
         }
-        return LayerDefinition.create(mesh, 64, 64);
+        return LayerDefinition.create(mesh, 128, 128);
     }
 
     @Override
@@ -133,6 +185,21 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
             wingL.yRot = -flap;
             wingR.zRot = 0.15f;
             wingL.zRot = -0.15f;
+        }
+        if (armR != null) {
+            // Balancement de marche + coup porté (même formules que le joueur de base).
+            float pos = state.walkAnimationPos;
+            float spd = Math.min(1.0f, state.walkAnimationSpeed);
+            float swing = (float) Math.cos(pos * 0.6662f) * spd;
+            legR.xRot = swing * 1.4f;
+            legL.xRot = -swing * 1.4f;
+            armR.xRot = -swing * 1.0f;
+            armL.xRot = swing * 1.0f;
+            if (state.attackTime > 0.0f) {
+                armR.xRot = -(float) Math.sin(state.attackTime * (float) Math.PI) * 1.5f - 0.3f;
+            }
+            armR.zRot = 0.08f;
+            armL.zRot = -0.08f;
         }
         if (cape != null) {
             cape.xRot = 0.12f + (float) Math.sin(t * 0.08f) * 0.05f;
