@@ -52,6 +52,7 @@ public class DragonQueenMod implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncProgressS2C.TYPE, ModPackets.SyncProgressS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncSkillsS2C.TYPE, ModPackets.SyncSkillsS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncStagesS2C.TYPE, ModPackets.SyncStagesS2C.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ModPackets.UsePowerC2S.TYPE, ModPackets.UsePowerC2S.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ModPackets.ChooseOriginC2S.TYPE, ModPackets.ChooseOriginC2S.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ModPackets.BuySkillC2S.TYPE, ModPackets.BuySkillC2S.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ModPackets.ResetSkillsC2S.TYPE, ModPackets.ResetSkillsC2S.CODEC);
@@ -61,6 +62,8 @@ public class DragonQueenMod implements ModInitializer {
 
         ServerPlayNetworking.registerGlobalReceiver(ModPackets.BuySkillC2S.TYPE, (payload, context) ->
                 handleBuy(context.player(), payload.id()));
+        ServerPlayNetworking.registerGlobalReceiver(ModPackets.UsePowerC2S.TYPE, (payload, context) ->
+                handlePower(context.player(), payload.powerId()));
         ServerPlayNetworking.registerGlobalReceiver(ModPackets.ResetSkillsC2S.TYPE, (payload, context) ->
                 handleReset(context.player()));
 
@@ -96,6 +99,7 @@ public class DragonQueenMod implements ModInitializer {
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                     PlayerData d = store.get(p.getUUID());
                     if (d.isDragon()) stages.put(p.getUUID(), d.stage);
+                    else if (d.infection > 0) stages.put(p.getUUID(), -d.infection); // négatif = humain infecté
                 }
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                     ServerPlayNetworking.send(p, new ModPackets.SyncStagesS2C(stages));
@@ -119,6 +123,7 @@ public class DragonQueenMod implements ModInitializer {
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            com.dragonqueen.infection.Infection.onDisconnect(handler.getPlayer().getUUID());
             if (store != null) store.saveAndUnload(handler.getPlayer().getUUID());
         });
 
@@ -131,8 +136,19 @@ public class DragonQueenMod implements ModInitializer {
         ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register((world, entity, killed, source) -> {
             if (store == null || !(entity instanceof ServerPlayer player)) return;
             PlayerData d = store.get(player.getUUID());
-            if (!d.isDragon()) return;
             int xp = (int) Math.max(1, Math.min(MAX_XP_PER_KILL, killed.getMaxHealth()));
+            if (d.infection > 0) {
+                // Humain infecté : l'XP de combat fait progresser l'infection (stades 1 à 4 seulement).
+                boolean up = Progression.addInfectionXp(d, xp);
+                store.markDirty(player.getUUID());
+                if (up) {
+                    store.saveNow(player.getUUID());
+                    pushState(player);
+                    player.sendSystemMessage(Component.literal("§5Le Sang de Dragon se renforce : stade §d" + d.infection));
+                }
+                return;
+            }
+            if (!d.isDragon()) return;
             gainXp(player, xp);
         });
 
@@ -170,6 +186,40 @@ public class DragonQueenMod implements ModInitializer {
         store.saveNow(player.getUUID());
         pushState(player);
         LOGGER.info("{} a choisi l'origine {}", player.getName().getString(), wanted.key());
+    }
+
+    private static final float TELEPORT_COST = 25f;
+    private static final long TELEPORT_COOLDOWN_MS = 2000;
+    private final java.util.Map<java.util.UUID, Long> lastTeleport = new java.util.HashMap<>();
+
+    /** Pouvoirs : tout est vérifié ici (Dragon, stade, énergie, délai). 1 = Téléportation. */
+    private void handlePower(ServerPlayer p, int powerId) {
+        if (store == null) return;
+        if (powerId == 2) {
+            com.dragonqueen.infection.Infection.propose(p);
+            return;
+        }
+        if (powerId != 1) return;
+        PlayerData d = store.get(p.getUUID());
+        if (!d.isDragon() || d.stage < 2 || !(p.level() instanceof ServerLevel sl)) return;
+        long now = System.currentTimeMillis();
+        Long last = lastTeleport.get(p.getUUID());
+        if (last != null && now - last < TELEPORT_COOLDOWN_MS) return;
+        if (!Progression.tryConsumeEnergy(d, TELEPORT_COST)) {
+            p.sendSystemMessage(Component.literal("§cPas assez d'énergie draconique (" + (int) TELEPORT_COST + " requis)."));
+            return;
+        }
+        lastTeleport.put(p.getUUID(), now);
+        double range = d.stage >= 4 ? 24.0 : 16.0;
+        net.minecraft.world.phys.HitResult hit = p.pick(range, 1.0f, false);
+        net.minecraft.world.phys.Vec3 target = hit.getLocation();
+        if (hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+            target = target.subtract(p.getLookAngle().scale(0.7)); // on s'arrête devant le mur
+        }
+        sl.sendParticles(ParticleTypes.PORTAL, p.getX(), p.getY() + 1.0, p.getZ(), 40, 0.4, 0.8, 0.4, 0.3);
+        p.teleportTo(target.x, target.y, target.z);
+        sl.sendParticles(ParticleTypes.PORTAL, target.x, target.y + 1.0, target.z, 40, 0.4, 0.8, 0.4, 0.3);
+        syncProgress(p);
     }
 
     /** Achat d'un niveau de compétence : toutes les règles sont vérifiées ici, jamais côté client. */

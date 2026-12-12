@@ -66,11 +66,33 @@ public final class DragonQueenCommand {
                         .then(Commands.argument("quantite", IntegerArgumentType.integer(1, 10_000))
                                 .executes(DragonQueenCommand::skillAdd)))));
 
+        root.then(Commands.literal("infection")
+                .then(Commands.literal("give").then(Commands.argument("joueur", EntityArgument.player())
+                        .executes(DragonQueenCommand::infGive)))
+                .then(Commands.literal("remove").then(Commands.argument("joueur", EntityArgument.player())
+                        .executes(DragonQueenCommand::infRemove)))
+                .then(Commands.literal("get").then(Commands.argument("joueur", EntityArgument.player())
+                        .executes(DragonQueenCommand::infGet)))
+                .then(Commands.literal("stage").then(Commands.argument("joueur", EntityArgument.player())
+                        .then(Commands.argument("niveau", IntegerArgumentType.integer(1, Progression.MAX_INFECTION))
+                                .executes(DragonQueenCommand::infStage)))));
+
         root.then(Commands.literal("info")
                 .then(Commands.argument("joueur", EntityArgument.player()).executes(DragonQueenCommand::info)));
         root.then(Commands.literal("help").executes(DragonQueenCommand::help));
 
         d.register(root);
+
+        // Commande ouverte à tous : réponse à une proposition d'infection.
+        d.register(Commands.literal("sangdragon")
+                .then(Commands.literal("accept").executes(c -> {
+                    com.dragonqueen.infection.Infection.answer(c.getSource().getPlayerOrException(), true);
+                    return 1;
+                }))
+                .then(Commands.literal("refuse").executes(c -> {
+                    com.dragonqueen.infection.Infection.answer(c.getSource().getPlayerOrException(), false);
+                    return 1;
+                })));
     }
 
     // --- race ---------------------------------------------------------------
@@ -152,19 +174,57 @@ public final class DragonQueenCommand {
         return 1;
     }
 
+    // --- infection ------------------------------------------------------------
+
+    private static int infGive(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer t = EntityArgument.getPlayer(ctx, "joueur");
+        PlayerData d = DragonQueenMod.store().get(t.getUUID());
+        if (!Progression.infect(d)) return fail(ctx, t, "n'est pas un humain sain (Dragon, sans origine ou déjà infecté)");
+        commit(ctx, t, "infection give");
+        ok(ctx, t.getName().getString() + " est infecté (stade 1)", true);
+        return 1;
+    }
+
+    private static int infRemove(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer t = EntityArgument.getPlayer(ctx, "joueur");
+        PlayerData d = DragonQueenMod.store().get(t.getUUID());
+        if (!Progression.removeInfection(d)) return fail(ctx, t, "n'est pas infecté");
+        commit(ctx, t, "infection remove");
+        ok(ctx, "Infection retirée à " + t.getName().getString(), true);
+        return 1;
+    }
+
+    private static int infGet(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer t = EntityArgument.getPlayer(ctx, "joueur");
+        PlayerData d = DragonQueenMod.store().get(t.getUUID());
+        ok(ctx, t.getName().getString() + " : infection = " + (d.infection == 0 ? "aucune" : "stade " + d.infection
+                + " (xp " + d.infectionXp + ")"), false);
+        return 1;
+    }
+
+    private static int infStage(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer t = EntityArgument.getPlayer(ctx, "joueur");
+        int st = IntegerArgumentType.getInteger(ctx, "niveau");
+        PlayerData d = DragonQueenMod.store().get(t.getUUID());
+        if (!Progression.setInfectionStage(d, st)) return fail(ctx, t, "n'est pas un humain");
+        commit(ctx, t, "infection stage " + st);
+        ok(ctx, t.getName().getString() + " : infection stade " + st, true);
+        return 1;
+    }
+
     private static int info(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer t = EntityArgument.getPlayer(ctx, "joueur");
         PlayerData d = DragonQueenMod.store().get(t.getUUID());
         ok(ctx, t.getName().getString() + " | origine=" + d.origin().key()
                 + " | stade=" + d.stage + " (" + Progression.stageName(d.stage) + ")"
                 + " | niveau=" + d.level + " | xp=" + d.xp + "/" + Progression.xpForNext(d.level)
-                + " | points=" + d.skillPoints
+                + " | points=" + d.skillPoints + " | infection=" + d.infection
                 + " | énergie=" + Math.round(d.energy) + "/" + Math.round(Progression.maxEnergy(d)), false);
         return 1;
     }
 
     private static int help(CommandContext<CommandSourceStack> ctx) {
-        ok(ctx, "/dragonqueen race get|set|reset | evolve <joueur> 1-5 | xp add|set | level set | skillpoints add | info | help", false);
+        ok(ctx, "/dragonqueen race get|set|reset | evolve <joueur> 1-5 | xp add|set | level set | skillpoints add | infection give|remove|get|stage | info | help", false);
         return 1;
     }
 

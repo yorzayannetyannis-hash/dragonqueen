@@ -57,6 +57,8 @@ public final class Progression {
 
     /** À appeler après tout changement d'origine : initialise ou efface la progression. */
     public static void onOriginChanged(PlayerData d) {
+        d.infection = 0;
+        d.infectionXp = 0;
         d.skills = new HashMap<>();
         d.level = 1;
         d.xp = 0;
@@ -154,9 +156,64 @@ public final class Progression {
         return d.energy != before;
     }
 
+    // --- Infection (logique pure, testable) ---------------------------------------------------
+    public static final int MAX_INFECTION = 4;
+    /** XP d'infection requise pour chaque stade (index = stade). */
+    private static final int[] INFECTION_XP = {0, 0, 100, 300, 700};
+
+    public static int infectionStageFor(int xp) {
+        int stage = 1;
+        for (int s = 2; s <= MAX_INFECTION; s++) if (xp >= INFECTION_XP[s]) stage = s;
+        return stage;
+    }
+
+    /** Infecte un humain sain. Faux pour un Dragon, une origine absente ou un humain déjà infecté. */
+    public static boolean infect(PlayerData d) {
+        if (d.origin() != Origin.HUMAN || d.infection != 0) return false;
+        d.infection = 1;
+        d.infectionXp = 0;
+        return true;
+    }
+
+    public static boolean removeInfection(PlayerData d) {
+        if (d.infection == 0) return false;
+        d.infection = 0;
+        d.infectionXp = 0;
+        return true;
+    }
+
+    /** Force un stade d'infection (admin) : l'XP est alignée sur le seuil du stade. */
+    public static boolean setInfectionStage(PlayerData d, int stage) {
+        if (d.origin() != Origin.HUMAN || stage < 1 || stage > MAX_INFECTION) return false;
+        d.infection = stage;
+        d.infectionXp = INFECTION_XP[stage];
+        return true;
+    }
+
+    /** Ajoute de l'XP d'infection. Retourne true si le stade a augmenté. Jamais au-delà du stade 4. */
+    public static boolean addInfectionXp(PlayerData d, int amount) {
+        if (d.origin() != Origin.HUMAN || d.infection < 1 || amount <= 0) return false;
+        d.infectionXp = (int) Math.min(INFECTION_XP[MAX_INFECTION] * 2L, (long) d.infectionXp + amount);
+        int st = infectionStageFor(d.infectionXp);
+        if (st > d.infection) {
+            d.infection = st;
+            return true;
+        }
+        return false;
+    }
+
     /** Remet des valeurs sûres si le fichier est incohérent (appelé au chargement). */
     public static void sanitize(PlayerData d) {
         Skills.sanitize(d);
+        // Seuls les humains peuvent être infectés ; jamais plus de 4 stades.
+        if (d.origin() != Origin.HUMAN) {
+            d.infection = 0;
+            d.infectionXp = 0;
+        } else {
+            d.infection = Math.max(0, Math.min(MAX_INFECTION, d.infection));
+            d.infectionXp = Math.max(0, d.infectionXp);
+            if (d.infection > 0 && d.infectionXp < INFECTION_XP[d.infection]) d.infectionXp = INFECTION_XP[d.infection];
+        }
         if (!d.isDragon()) {
             d.stage = 0;
             d.energy = 0f;

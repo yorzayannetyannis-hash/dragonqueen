@@ -83,4 +83,19 @@ final class UiStyle {
             g.fill(tx, y, tx + 1, y + h, 0x66000000);
         }
     }
+
+    /** Losange plein de rayon r (en pixels), centré en (cx, cy) : icônes et jauges de stade. */
+    static void diamond(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {
+        for (int dy = -r; dy <= r; dy++) {
+            int half = r - Math.abs(dy);
+            g.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, color);
+        }
+    }
+
+    /** Losange avec contour sombre et reflet : plus lisible qu'un simple aplat. */
+    static void gem(GuiGraphicsExtractor g, int cx, int cy, int r, int color, int shine) {
+        diamond(g, cx, cy, r + 1, BLACK);
+        diamond(g, cx, cy, r, color);
+        g.fill(cx - 1, cy - r + 1, cx, cy - r + 2, shine);
+    }
 }

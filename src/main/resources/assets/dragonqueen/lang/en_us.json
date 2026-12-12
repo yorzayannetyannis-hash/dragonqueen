@@ -10,5 +10,7 @@
   "dragonqueen.origin.dragon.l3": "path to the Queen.",
   "dragonqueen.origin.confirm_hint": "This choice is permanent.",
   "key.category.dragonqueen.main": "Dragon Queen",
+  "key.dragonqueen.blood": "Dragon Blood (infection)",
+  "key.dragonqueen.teleport": "Dragon teleport",
   "key.dragonqueen.open_tree": "Skill tree"
 }

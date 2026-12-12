@@ -7,7 +7,7 @@ package com.dragonqueen.data;
  * prennent la valeur par défaut ci-dessous.
  */
 public class PlayerData {
-    public static final int SCHEMA_VERSION = 3;
+    public static final int SCHEMA_VERSION = 4;
 
     public int schemaVersion = SCHEMA_VERSION;
     /** Id numérique de l'origine (voir Origin). */
@@ -24,6 +24,11 @@ public class PlayerData {
     public float energy = 0f;
     /** Niveaux de compétences achetées : id -> niveau (voir skills.Skills). */
     public java.util.Map<String, Integer> skills = new java.util.HashMap<>();
+
+    // --- Infection par le Sang de Dragon (humains seulement) ---
+    /** 0 = non infecté, 1..4 = stade d'infection (limité, jamais de stade 5). */
+    public int infection = 0;
+    public int infectionXp = 0;
 
     public Origin origin() {
         return Origin.fromId(origin);

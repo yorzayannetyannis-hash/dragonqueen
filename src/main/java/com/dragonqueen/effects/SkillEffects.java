@@ -39,6 +39,11 @@ public final class SkillEffects {
     }
 
     public static void apply(ServerPlayer p, PlayerData d) {
+        // Humain infecté : bonus modestes (bien plus faibles que ceux d'un Dragon de naissance).
+        int inf = d.origin() == com.dragonqueen.data.Origin.HUMAN ? d.infection : 0;
+        set(p, Attributes.MAX_HEALTH, "infection_health", 1.0 * inf, AttributeModifier.Operation.ADD_VALUE);
+        set(p, Attributes.ATTACK_DAMAGE, "infection_damage", 0.25 * inf, AttributeModifier.Operation.ADD_VALUE);
+        set(p, Attributes.MOVEMENT_SPEED, "infection_speed", 0.02 * inf, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         boolean dragon = d.isDragon();
         int stageBonus = dragon ? Math.max(0, d.stage - 1) : 0;
         set(p, Attributes.MAX_HEALTH, "stage_health", 2.0 * stageBonus, AttributeModifier.Operation.ADD_VALUE);

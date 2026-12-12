@@ -15,15 +15,42 @@ import net.minecraft.network.chat.Component;
 public final class DragonHud {
     private DragonHud() {}
 
+    /** Emplacement de pouvoir à droite de la barre d'objets : touche, symbole, coût. */
+    private static void powerSlot(GuiGraphicsExtractor g, Minecraft mc, String key, int cost, boolean ready,
+                                  int slotX, int slotY) {
+        UiStyle.panel(g, slotX, slotY, slotX + 24, slotY + 24);
+        int c = ready ? UiStyle.PURPLE_LIGHT : UiStyle.GREY;
+        // Symbole de téléportation : anneaux concentriques autour d'un noyau.
+        UiStyle.diamond(g, slotX + 12, slotY + 10, 6, ready ? UiStyle.PURPLE_DIM : 0xFF2A2433);
+        UiStyle.diamond(g, slotX + 12, slotY + 10, 4, c);
+        UiStyle.diamond(g, slotX + 12, slotY + 10, 2, ready ? UiStyle.WHITE : UiStyle.GREY);
+        g.text(mc.font, Component.literal(key), slotX + 2, slotY + 2, UiStyle.GOLD, true);
+        g.text(mc.font, Component.literal(String.valueOf(cost)), slotX + 12 - mc.font.width(String.valueOf(cost)) / 2,
+                slotY + 26, c, true);
+    }
+
     public static void render(GuiGraphicsExtractor g, DeltaTracker delta) {
         if (ClientOriginState.get() != Origin.DRAGON) return;
         Minecraft mc = Minecraft.getInstance();
+        if (ClientProgressState.stage >= 2) {
+            int sw = mc.getWindow().getGuiScaledWidth();
+            int sh = mc.getWindow().getGuiScaledHeight();
+            powerSlot(g, mc, "V", 25, ClientProgressState.energy >= 25, sw / 2 + 98, sh - 40);
+        }
 
         int x = 12, y = 12, w = 150;
         boolean hasPoints = ClientProgressState.skillPoints > 0;
         int h = hasPoints ? 80 : 68;
 
         UiStyle.panel(g, x - 8, y - 8, x + w + 8, y + h);
+
+        // Pastilles de stade : 5 gemmes, allumées jusqu'au stade actuel (la 5e est dorée).
+        for (int i = 1; i <= 5; i++) {
+            int gx = x + w - (5 - i) * 11 - 4;
+            boolean on = i <= ClientProgressState.stage;
+            UiStyle.gem(g, gx, y + 17, 3, on ? (i == 5 ? UiStyle.GOLD : UiStyle.PURPLE) : UiStyle.PURPLE_DIM,
+                    on ? UiStyle.WHITE : UiStyle.GREY);
+        }
 
         // Titre : stade, soulignement rouge sombre / point doré
         g.text(mc.font, Component.literal(Progression.stageName(ClientProgressState.stage)),
@@ -33,15 +60,17 @@ public final class DragonHud {
 
         // Énergie draconique
         float maxE = Math.max(1f, ClientProgressState.maxEnergy);
-        UiStyle.bar(g, x, y + 26, w, 8, ClientProgressState.energy / maxE, 0xFF5B1FA8, UiStyle.PURPLE_LIGHT);
+        UiStyle.gem(g, x + 4, y + 30, 4, UiStyle.PURPLE_LIGHT, UiStyle.WHITE);
+        UiStyle.bar(g, x + 13, y + 26, w - 13, 8, ClientProgressState.energy / maxE, 0xFF5B1FA8, UiStyle.PURPLE_LIGHT);
         g.text(mc.font, Component.literal("Énergie : " + Math.round(ClientProgressState.energy)
-                + " / " + Math.round(maxE)), x, y + 37, UiStyle.WHITE, true);
+                + " / " + Math.round(maxE)), x + 13, y + 37, UiStyle.WHITE, true);
 
         // Expérience (accent rouge sombre)
         int needed = Math.max(1, ClientProgressState.xpNeeded);
-        UiStyle.bar(g, x, y + 50, w, 4, ClientProgressState.xp / (float) needed, UiStyle.RED_DARK, UiStyle.RED_LIGHT);
+        UiStyle.gem(g, x + 4, y + 52, 3, UiStyle.RED_LIGHT, UiStyle.SOFT);
+        UiStyle.bar(g, x + 13, y + 50, w - 13, 4, ClientProgressState.xp / (float) needed, UiStyle.RED_DARK, UiStyle.RED_LIGHT);
         g.text(mc.font, Component.literal("XP : " + ClientProgressState.xp + " / " + needed),
-                x, y + 56, UiStyle.SOFT, true);
+                x + 13, y + 56, UiStyle.SOFT, true);
 
         if (hasPoints) {
             g.text(mc.font, Component.literal("Points : " + ClientProgressState.skillPoints + "   [H]"),

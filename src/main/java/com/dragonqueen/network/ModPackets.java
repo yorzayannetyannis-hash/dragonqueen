@@ -115,6 +115,18 @@ public final class ModPackets {
         }
     }
 
+    /** Client -> serveur : utiliser un pouvoir (1 = Téléportation). Le serveur valide tout. */
+    public record UsePowerC2S(int powerId) implements CustomPacketPayload {
+        public static final Type<UsePowerC2S> TYPE = makeType("use_power");
+        public static final StreamCodec<RegistryFriendlyByteBuf, UsePowerC2S> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, UsePowerC2S::powerId, UsePowerC2S::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** Client -> serveur : demande d'achat d'un niveau de compétence. Le serveur valide tout. */
     public record BuySkillC2S(String id) implements CustomPacketPayload {
         public static final Type<BuySkillC2S> TYPE = makeType("buy_skill");
