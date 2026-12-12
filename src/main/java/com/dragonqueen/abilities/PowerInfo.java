@@ -15,6 +15,7 @@ public final class PowerInfo {
             new Power(5, "B", "Rugissement royal", 45f, 3, 8000),
             new Power(7, "Y", "Explosion draconique", 60f, 3, 10000),
             new Power(8, "K", "Aura de la Reine", 50f, 4, 20000),
+            new Power(9, "N", "Vague de la lame", 35f, 4, 2500),
     };
 
     public static Power get(int id) {

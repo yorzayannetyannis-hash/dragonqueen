@@ -59,6 +59,7 @@ public final class Progression {
     public static void onOriginChanged(PlayerData d) {
         d.infection = 0;
         d.infectionXp = 0;
+        d.bladeGiven = false;
         d.skills = new HashMap<>();
         d.level = 1;
         d.xp = 0;

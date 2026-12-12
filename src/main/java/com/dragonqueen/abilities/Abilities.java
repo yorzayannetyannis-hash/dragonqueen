@@ -28,13 +28,18 @@ public final class Abilities {
 
     /** Rend true si le pouvoir a été géré (même refusé) ; false si l'id n'est pas un pouvoir offensif. */
     public static boolean use(ServerPlayer p, PlayerData d, int powerId) {
-        if (powerId < 3 || powerId > 8) return false;
+        if (powerId < 3 || powerId > 9) return false;
         PowerInfo.Power pw = PowerInfo.get(powerId);
         if (pw == null || !d.isDragon() || d.stage < pw.minStage() || !(p.level() instanceof ServerLevel sl)) return true;
         String key = p.getUUID() + ":" + powerId;
         long now = System.currentTimeMillis();
+        long cdMs = (long) (pw.cooldownMs() * (powerId == 9 ? 1.0 - 0.06 * Skills.level(d, "blade_cooldown") : 1.0));
         Long last = lastUse.get(key);
-        if (last != null && now - last < pw.cooldownMs()) return true;
+        if (last != null && now - last < cdMs) return true;
+        if (powerId == 9 && !p.getMainHandItem().is(com.dragonqueen.item.ModItems.QUEEN_BLADE)) {
+            p.sendSystemMessage(Component.literal("§cIl faut tenir la Queen's Blade en main."));
+            return true;
+        }
 
         double costMul = powerId == 3 || powerId == 4 ? 1.0 - 0.08 * Skills.level(d, "breath_cost") : 1.0;
         float cost = (float) (pw.cost() * costMul);
@@ -53,10 +58,82 @@ public final class Abilities {
             case 6 -> claws(p, sl, (4 + 1.2 * d.stage) * (1 + 0.10 * Skills.level(d, "claws")));
             case 7 -> explosion(p, sl, 5 * (1 + 0.10 * Skills.level(d, "explosion")), (8 + 3.0 * d.stage) * magic);
             case 8 -> aura(p, sl, 1 + 0.10 * Skills.level(d, "aura"));
+            case 9 -> bladeWave(p, sl, 12 * (1 + 0.10 * Skills.level(d, "blade_wave")),
+                    (8 + 2.0 * d.stage) * (1 + 0.10 * Skills.level(d, "blade_attack")));
             default -> { }
         }
+        notifyUse(p, powerId, cdMs);
         DragonQueenMod.syncProgress(p);
         return true;
+    }
+
+    private static net.minecraft.sounds.SoundEvent soundFor(int id) {
+        return switch (id) {
+            case 1 -> net.minecraft.sounds.SoundEvents.ENDERMAN_TELEPORT;
+            case 2 -> net.minecraft.sounds.SoundEvents.ZOMBIE_VILLAGER_CURE;
+            case 3 -> net.minecraft.sounds.SoundEvents.ENDER_DRAGON_SHOOT;
+            case 4 -> net.minecraft.sounds.SoundEvents.BLAZE_SHOOT;
+            case 5 -> net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL;
+            case 7 -> net.minecraft.sounds.SoundEvents.LIGHTNING_BOLT_THUNDER;
+            case 8 -> net.minecraft.sounds.SoundEvents.BEACON_ACTIVATE;
+            default -> net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP;
+        };
+    }
+
+    /** Son, temps de recharge affiché sur le HUD du lanceur, animation de lancement pour les joueurs proches. */
+    public static void notifyUse(ServerPlayer p, int powerId, long cooldownMs) {
+        if (!(p.level() instanceof ServerLevel sl)) return;
+        sl.playSound(null, p.getX(), p.getY(), p.getZ(), soundFor(powerId),
+                net.minecraft.sounds.SoundSource.PLAYERS, powerId == 5 ? 1.6f : 1.0f, powerId == 5 ? 0.8f : 1.0f);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p,
+                new com.dragonqueen.network.ModPackets.CooldownS2C(powerId, (int) Math.min(Integer.MAX_VALUE, cooldownMs)));
+        com.dragonqueen.network.ModPackets.CastS2C cast = new com.dragonqueen.network.ModPackets.CastS2C(p.getUUID(), powerId);
+        for (ServerPlayer o : sl.getServer().getPlayerList().getPlayers()) {
+            if (o.level() == sl && o.distanceTo(p) < 64.0f) {
+                net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(o, cast);
+            }
+        }
+    }
+
+    /** Son et particules d'une évolution de stade. */
+    public static void playEvolveEffect(ServerPlayer p) {
+        if (!(p.level() instanceof ServerLevel sl)) return;
+        sl.playSound(null, p.getX(), p.getY(), p.getZ(), net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL,
+                net.minecraft.sounds.SoundSource.PLAYERS, 1.5f, 0.7f);
+        sl.sendParticles(ParticleTypes.WITCH, p.getX(), p.getY() + 1.0, p.getZ(), 80, 0.6, 1.0, 0.6, 0.1);
+        sl.sendParticles(ParticleTypes.PORTAL, p.getX(), p.getY() + 1.0, p.getZ(), 120, 0.6, 1.0, 0.6, 0.8);
+        sl.sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1.0, p.getZ(), 30, 0.4, 1.2, 0.4, 0.1);
+    }
+
+    /** Remet la Queen's Blade : automatiquement une seule fois au stade 5, ou à la demande d'un admin. */
+    public static boolean grantBlade(ServerPlayer p, PlayerData d, boolean force) {
+        if (!d.isDragon()) return false;
+        if (!force && (d.bladeGiven || d.stage < 5)) return false;
+        net.minecraft.world.item.ItemStack stack = new net.minecraft.world.item.ItemStack(com.dragonqueen.item.ModItems.QUEEN_BLADE);
+        if (!p.getInventory().add(stack)) p.drop(stack, false);
+        d.bladeGiven = true;
+        p.sendSystemMessage(Component.literal("§5La §dQueen's Blade§5 est à toi."));
+        return true;
+    }
+
+    /** Vague d'énergie : ligne de dégâts devant le joueur. */
+    private static void bladeWave(ServerPlayer p, ServerLevel sl, double len, double dmg) {
+        Vec3 eye = p.getEyePosition();
+        Vec3 look = p.getLookAngle();
+        for (double t = 1.0; t <= len; t += 0.7) {
+            Vec3 pt = eye.add(look.scale(t));
+            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, pt.x, pt.y, pt.z, 1, 0.1, 0.1, 0.1, 0.0);
+            sl.sendParticles(ParticleTypes.WITCH, pt.x, pt.y, pt.z, 2, 0.25, 0.25, 0.25, 0.02);
+        }
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(len))) {
+            if (!hittable(p, e)) continue;
+            Vec3 to = e.position().add(0, e.getBbHeight() / 2, 0).subtract(eye);
+            double along = to.dot(look);
+            if (along < 0 || along > len) continue;
+            double perp = to.subtract(look.scale(along)).length();
+            if (perp > 1.8) continue;
+            e.hurtServer(sl, sl.damageSources().indirectMagic(p, p), (float) dmg);
+        }
     }
 
     private static boolean hittable(Player self, LivingEntity e) {

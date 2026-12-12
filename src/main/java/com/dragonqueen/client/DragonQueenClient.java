@@ -14,6 +14,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
+import com.dragonqueen.client.render.ClientCastState;
 import com.dragonqueen.client.render.ClientStageState;
 import com.dragonqueen.client.render.DragonPartsLayer;
 import com.dragonqueen.client.render.DragonPartsModel;
@@ -68,6 +69,16 @@ public class DragonQueenClient implements ClientModInitializer {
             }
         });
 
+        ClientPlayNetworking.registerGlobalReceiver(ModPackets.CooldownS2C.TYPE, (payload, context) ->
+                ClientCooldownState.start(payload.powerId(), payload.ms()));
+        ClientPlayNetworking.registerGlobalReceiver(ModPackets.CastS2C.TYPE, (payload, context) ->
+                Minecraft.getInstance().execute(() -> {
+                    var level = Minecraft.getInstance().level;
+                    if (level == null) return;
+                    var pl = level.getPlayerByUUID(payload.player());
+                    if (pl != null) ClientCastState.start(pl.getId(), payload.powerId());
+                }));
+
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.OpenSelectionS2C.TYPE, (payload, context) ->
                 Minecraft.getInstance().execute(() ->
                         Minecraft.getInstance().gui.setScreen(new OriginSelectionScreen())));
@@ -78,6 +89,8 @@ public class DragonQueenClient implements ClientModInitializer {
             ClientProgressState.reset();
             ClientSkillState.reset();
             ClientStageState.reset();
+            ClientCooldownState.reset();
+            ClientCastState.reset();
         });
 
         // Touche H : ouvrir l'arbre de compétences (Dragons de naissance uniquement).

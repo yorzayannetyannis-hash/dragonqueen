@@ -72,6 +72,7 @@ public final class Infection {
         infectorCooldown.put(dragon.getUUID(), now);
         targetCooldown.put(target.getUUID(), now);
         pending.put(target.getUUID(), new Request(dragon.getUUID(), now + EXPIRY_MS));
+        com.dragonqueen.abilities.Abilities.notifyUse(dragon, 2, INFECTOR_COOLDOWN_MS);
         DragonQueenMod.syncProgress(dragon);
         dragon.sendSystemMessage(Component.literal("§5Proposition envoyée à §d" + target.getName().getString()
                 + "§5 (30 s pour accepter)."));

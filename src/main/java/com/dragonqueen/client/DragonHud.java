@@ -25,6 +25,15 @@ public final class DragonHud {
         UiStyle.diamond(g, slotX + 12, slotY + 11, 6, ready ? UiStyle.PURPLE_DIM : 0xFF2A2433);
         UiStyle.diamond(g, slotX + 12, slotY + 11, 4, c);
         UiStyle.diamond(g, slotX + 12, slotY + 11, 2, ready ? UiStyle.WHITE : UiStyle.GREY);
+        long cd = ClientCooldownState.remaining(pw.id());
+        if (cd > 0) {
+            // Recharge : voile sombre qui descend, secondes restantes au centre.
+            float ratio = Math.min(1f, cd / (float) pw.cooldownMs());
+            int h = Math.round(20 * ratio);
+            g.fill(slotX + 2, slotY + 2, slotX + 22, slotY + 2 + h, 0xB0000000);
+            String sec = cd >= 10000 ? String.valueOf(cd / 1000) : String.format("%.1f", cd / 1000.0);
+            g.text(mc.font, Component.literal(sec), slotX + 12 - mc.font.width(sec) / 2, slotY + 8, UiStyle.WHITE, true);
+        }
         g.text(mc.font, Component.literal(pw.key()), slotX + 2, slotY + 2, unlocked ? UiStyle.GOLD : UiStyle.GREY, true);
         String cost = unlocked ? String.valueOf(Math.round(pw.cost())) : "St." + pw.minStage();
         g.text(mc.font, Component.literal(cost), slotX + 12 - mc.font.width(cost) / 2, slotY + 26, c, true);

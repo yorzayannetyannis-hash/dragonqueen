@@ -47,10 +47,13 @@ public class DragonQueenMod implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        com.dragonqueen.item.ModItems.register();
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.OpenSelectionS2C.TYPE, ModPackets.OpenSelectionS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncOriginS2C.TYPE, ModPackets.SyncOriginS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncProgressS2C.TYPE, ModPackets.SyncProgressS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncSkillsS2C.TYPE, ModPackets.SyncSkillsS2C.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ModPackets.CooldownS2C.TYPE, ModPackets.CooldownS2C.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ModPackets.CastS2C.TYPE, ModPackets.CastS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncStagesS2C.TYPE, ModPackets.SyncStagesS2C.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ModPackets.UsePowerC2S.TYPE, ModPackets.UsePowerC2S.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ModPackets.ChooseOriginC2S.TYPE, ModPackets.ChooseOriginC2S.CODEC);
@@ -83,6 +86,9 @@ public class DragonQueenMod implements ModInitializer {
             // Aura violette autour des Dragons : plus le stade est haut, plus elle est dense (visible de tous).
             if (++auraTicks >= 10) {
                 auraTicks = 0;
+                for (ServerPlayer fp : server.getPlayerList().getPlayers()) {
+                    com.dragonqueen.flight.Flight.tick(fp, store.get(fp.getUUID()));
+                }
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                     PlayerData d = store.get(p.getUUID());
                     if (!d.isDragon() || !(p.level() instanceof ServerLevel sl)) continue;
@@ -124,6 +130,7 @@ public class DragonQueenMod implements ModInitializer {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             com.dragonqueen.infection.Infection.onDisconnect(handler.getPlayer().getUUID());
+            com.dragonqueen.flight.Flight.onDisconnect(handler.getPlayer().getUUID());
             if (store != null) store.saveAndUnload(handler.getPlayer().getUUID());
         });
 
@@ -223,6 +230,7 @@ public class DragonQueenMod implements ModInitializer {
         sl.sendParticles(ParticleTypes.PORTAL, p.getX(), p.getY() + 1.0, p.getZ(), 40, 0.4, 0.8, 0.4, 0.3);
         p.teleportTo(target.x, target.y, target.z);
         sl.sendParticles(ParticleTypes.PORTAL, target.x, target.y + 1.0, target.z, 40, 0.4, 0.8, 0.4, 0.3);
+        com.dragonqueen.abilities.Abilities.notifyUse(p, 1, TELEPORT_COOLDOWN_MS);
         syncProgress(p);
     }
 
@@ -264,6 +272,8 @@ public class DragonQueenMod implements ModInitializer {
             store.saveNow(player.getUUID()); // changement de niveau / stade : sauvegarde immédiate
             if (r.stagesGained() > 0) {
                 player.sendSystemMessage(Component.literal("§5Évolution : §d" + Progression.stageName(d.stage)));
+                com.dragonqueen.abilities.Abilities.playEvolveEffect(player);
+                com.dragonqueen.abilities.Abilities.grantBlade(player, d, false);
             } else {
                 player.sendSystemMessage(Component.literal("§5Niveau §d" + d.level));
             }

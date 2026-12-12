@@ -77,6 +77,18 @@ public final class DragonQueenCommand {
                         .then(Commands.argument("niveau", IntegerArgumentType.integer(1, Progression.MAX_INFECTION))
                                 .executes(DragonQueenCommand::infStage)))));
 
+        root.then(Commands.literal("blade").then(Commands.literal("give")
+                .then(Commands.argument("joueur", EntityArgument.player()).executes(c -> {
+                    ServerPlayer t = EntityArgument.getPlayer(c, "joueur");
+                    PlayerData bd = DragonQueenMod.store().get(t.getUUID());
+                    if (!com.dragonqueen.abilities.Abilities.grantBlade(t, bd, true)) {
+                        return fail(c, t, "n'est pas un Dragon de naissance (la Queen's Blade lui est interdite)");
+                    }
+                    commit(c, t, "blade give");
+                    ok(c, "Queen's Blade remise à " + t.getName().getString(), true);
+                    return 1;
+                }))));
+
         root.then(Commands.literal("info")
                 .then(Commands.argument("joueur", EntityArgument.player()).executes(DragonQueenCommand::info)));
         root.then(Commands.literal("help").executes(DragonQueenCommand::help));
@@ -139,6 +151,8 @@ public final class DragonQueenCommand {
         PlayerData d = DragonQueenMod.store().get(t.getUUID());
         if (!Progression.forceStage(d, stage)) return fail(ctx, t, "n'est pas un Dragon de naissance");
         commit(ctx, t, "evolve " + stage);
+        com.dragonqueen.abilities.Abilities.playEvolveEffect(t);
+        if (com.dragonqueen.abilities.Abilities.grantBlade(t, d, false)) commit(ctx, t, "blade auto");
         ok(ctx, t.getName().getString() + " -> " + Progression.stageName(stage), true);
         return 1;
     }
@@ -224,7 +238,7 @@ public final class DragonQueenCommand {
     }
 
     private static int help(CommandContext<CommandSourceStack> ctx) {
-        ok(ctx, "/dragonqueen race get|set|reset | evolve <joueur> 1-5 | xp add|set | level set | skillpoints add | infection give|remove|get|stage | info | help", false);
+        ok(ctx, "/dragonqueen race get|set|reset | evolve <joueur> 1-5 | xp add|set | level set | skillpoints add | infection give|remove|get|stage | blade give | info | help", false);
         return 1;
     }
 

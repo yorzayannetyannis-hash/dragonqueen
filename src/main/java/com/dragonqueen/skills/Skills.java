@@ -68,8 +68,8 @@ public final class Skills {
 
         // --- Mobilité et vol ---
         add(Branch.MOBILITE, "agility", "Agilité draconique", "Tu te déplaces plus vite.", "+6 % de vitesse par niveau", 5, 1, 1, 1, null, 0, true);
-        add(Branch.MOBILITE, "accel", "Accélération", "Accélère plus vite en vol.", "+10 % d'accélération par niveau", 3, 2, 2, 12, "agility", 1, false);
-        add(Branch.MOBILITE, "stamina", "Endurance de vol", "Vole plus longtemps.", "+10 % d'endurance par niveau", 5, 1, 3, 25, "agility", 1, false);
+        add(Branch.MOBILITE, "accel", "Accélération", "Tu voles plus vite.", "+10 % de vitesse de vol par niveau", 3, 2, 2, 12, "agility", 1, true);
+        add(Branch.MOBILITE, "stamina", "Endurance de vol", "Le vol consomme moins d'énergie.", "-10 % de coût de vol par niveau", 5, 1, 3, 25, "agility", 1, true);
         add(Branch.MOBILITE, "hover", "Vol stationnaire", "Reste immobile dans les airs.", "Débloque le vol stationnaire", 1, 3, 3, 30, "accel", 2, false);
 
         // --- Pouvoir royal (les 2 premières sont actives dès maintenant) ---
@@ -83,10 +83,10 @@ public final class Skills {
         add(Branch.ROYAL, "apocalypse", "Apocalypse draconique", "Libère l'Apocalypse.", "Débloque l'Apocalypse", 1, 5, 5, 70, "aura", 3, false);
 
         // --- Maîtrise Queen's Blade ---
-        add(Branch.BLADE, "blade_attack", "Attaques de la lame", "Renforce les attaques de la Queen's Blade.", "+10 % de dégâts par niveau", 5, 1, 4, 45, null, 0, false);
-        add(Branch.BLADE, "blade_wave", "Ondes d'énergie", "Renforce les ondes de la lame.", "+10 % de portée par niveau", 5, 2, 4, 48, "blade_attack", 1, false);
+        add(Branch.BLADE, "blade_attack", "Attaques de la lame", "Renforce les attaques de la Queen's Blade.", "+10 % de dégâts par niveau", 5, 1, 4, 45, null, 0, true);
+        add(Branch.BLADE, "blade_wave", "Ondes d'énergie", "Renforce les ondes de la lame.", "+10 % de portée par niveau", 5, 2, 4, 48, "blade_attack", 1, true);
         add(Branch.BLADE, "blade_charge", "Lame chargée", "Charge la lame plus vite.", "-8 % de temps de charge par niveau", 3, 2, 4, 52, "blade_attack", 2, false);
-        add(Branch.BLADE, "blade_cooldown", "Rythme de la lame", "Réduit les temps de recharge.", "-6 % de recharge par niveau", 5, 2, 5, 60, "blade_wave", 2, false);
+        add(Branch.BLADE, "blade_cooldown", "Rythme de la lame", "Réduit les temps de recharge.", "-6 % de recharge par niveau", 5, 2, 5, 60, "blade_wave", 2, true);
         add(Branch.BLADE, "blade_ultimate", "Ultime de la lame", "Libère l'ultime de la lame.", "Débloque l'attaque ultime", 1, 5, 5, 70, "blade_cooldown", 3, false);
 
         // --- Dragon personnel ---

@@ -42,7 +42,7 @@ public class SkillsCheck {
     check(nul.skills!=null, "skills null -> map vide");
     check(Skills.all().size()==30, "30 compétences définies (6 branches)");
     long impl=Skills.all().stream().filter(Skills.Skill::implemented).count();
-    check(impl==15, "15 compétences ont un effet réel pour l'instant");
+    check(impl==20, "20 compétences ont un effet réel pour l'instant");
     System.out.println("TOUS LES TESTS OK");
   }
 }

@@ -7,7 +7,7 @@ package com.dragonqueen.data;
  * prennent la valeur par défaut ci-dessous.
  */
 public class PlayerData {
-    public static final int SCHEMA_VERSION = 4;
+    public static final int SCHEMA_VERSION = 5;
 
     public int schemaVersion = SCHEMA_VERSION;
     /** Id numérique de l'origine (voir Origin). */
@@ -29,6 +29,8 @@ public class PlayerData {
     /** 0 = non infecté, 1..4 = stade d'infection (limité, jamais de stade 5). */
     public int infection = 0;
     public int infectionXp = 0;
+    /** La Queen's Blade a déjà été remise automatiquement (évite les duplications). */
+    public boolean bladeGiven = false;
 
     public Origin origin() {
         return Origin.fromId(origin);

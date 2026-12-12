@@ -200,10 +200,50 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
             }
             armR.zRot = 0.08f;
             armL.zRot = -0.08f;
+            applyCast(state.id);
         }
         if (cape != null) {
             cape.xRot = 0.12f + (float) Math.sin(t * 0.08f) * 0.05f;
             hair.xRot = 0.08f + (float) Math.sin(t * 0.07f + 1.0f) * 0.06f;
+        }
+    }
+
+    /** Pose de lancement des bras selon le pouvoir (animation visible par tous les joueurs proches). */
+    private void applyCast(int entityId) {
+        int power = ClientCastState.powerOf(entityId);
+        if (power == 0) return;
+        float k = (float) Math.sin(Math.PI * ClientCastState.progress(entityId));
+        float t = ClientCastState.progress(entityId);
+        switch (power) {
+            case 3, 4, 7 -> {            // souffle, flammes, explosion : bras tendus devant
+                armR.xRot = -1.55f * k;
+                armL.xRot = -1.55f * k;
+            }
+            case 5 -> {                  // rugissement : bras écartés, ailes grandes ouvertes
+                armR.zRot = 1.3f * k;
+                armL.zRot = -1.3f * k;
+                if (wingR != null) {
+                    wingR.yRot += 0.6f * k;
+                    wingL.yRot -= 0.6f * k;
+                }
+            }
+            case 8 -> {                  // aura : bras levés
+                armR.xRot = -2.7f * k;
+                armL.xRot = -2.7f * k;
+                armR.zRot = 0.5f * k;
+                armL.zRot = -0.5f * k;
+            }
+            case 6, 9 -> {               // griffes / lame : grand coup du bras droit
+                armR.xRot = -2.2f + 2.4f * t;
+                armR.zRot = 0.5f * k;
+            }
+            case 1 -> {                  // téléportation : bras croisés
+                armR.xRot = -0.9f * k;
+                armL.xRot = -0.9f * k;
+                armR.yRot = -0.7f * k;
+                armL.yRot = 0.7f * k;
+            }
+            default -> { }
         }
     }
 }

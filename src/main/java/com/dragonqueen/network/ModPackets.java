@@ -115,6 +115,34 @@ public final class ModPackets {
         }
     }
 
+    /** Serveur -> joueur : temps de recharge d'un pouvoir qui vient d'être utilisé (affichage HUD). */
+    public record CooldownS2C(int powerId, int ms) implements CustomPacketPayload {
+        public static final Type<CooldownS2C> TYPE = makeType("cooldown");
+        public static final StreamCodec<RegistryFriendlyByteBuf, CooldownS2C> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, CooldownS2C::powerId, ByteBufCodecs.VAR_INT, CooldownS2C::ms, CooldownS2C::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Serveur -> joueurs proches : un joueur lance un pouvoir (animation de lancement). */
+    public record CastS2C(java.util.UUID player, int powerId) implements CustomPacketPayload {
+        public static final Type<CastS2C> TYPE = makeType("cast");
+        public static final StreamCodec<RegistryFriendlyByteBuf, CastS2C> CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeUUID(p.player);
+                    buf.writeVarInt(p.powerId);
+                },
+                buf -> new CastS2C(buf.readUUID(), buf.readVarInt()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** Client -> serveur : utiliser un pouvoir (1 = Téléportation). Le serveur valide tout. */
     public record UsePowerC2S(int powerId) implements CustomPacketPayload {
         public static final Type<UsePowerC2S> TYPE = makeType("use_power");
