@@ -91,14 +91,12 @@ public class DragonQueenClient implements ClientModInitializer {
                 "key.dragonqueen.blood", InputConstants.Type.KEYBOARD, InputConstants.KEY_X, CATEGORY));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (bloodKey.consumeClick()) {
-                if (ClientOriginState.get() == Origin.DRAGON && ClientProgressState.stage >= 2
-                        && client.screen == null) {
+                if (ClientOriginState.get() == Origin.DRAGON && ClientProgressState.stage >= 2) {
                     ClientPlayNetworking.send(new ModPackets.UsePowerC2S(2));
                 }
             }
             while (teleportKey.consumeClick()) {
-                if (ClientOriginState.get() == Origin.DRAGON && ClientProgressState.stage >= 2
-                        && client.screen == null) {
+                if (ClientOriginState.get() == Origin.DRAGON && ClientProgressState.stage >= 2) {
                     ClientPlayNetworking.send(new ModPackets.UsePowerC2S(1));
                 }
             }
