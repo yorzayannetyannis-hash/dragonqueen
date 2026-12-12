@@ -159,7 +159,7 @@ public final class DragonQueenCommand {
                 + " | stade=" + d.stage + " (" + Progression.stageName(d.stage) + ")"
                 + " | niveau=" + d.level + " | xp=" + d.xp + "/" + Progression.xpForNext(d.level)
                 + " | points=" + d.skillPoints
-                + " | énergie=" + Math.round(d.energy) + "/" + Progression.maxEnergy(d.stage), false);
+                + " | énergie=" + Math.round(d.energy) + "/" + Math.round(Progression.maxEnergy(d)), false);
         return 1;
     }
 

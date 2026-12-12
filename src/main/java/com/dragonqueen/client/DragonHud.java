@@ -8,16 +8,17 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 /**
- * HUD noir / violet (accent rouge sombre discret). Dessiné uniquement avec des rectangles :
- * aucune texture à référencer. Visible seulement pour un Dragon de naissance.
- * ATTENTION (non compilé) : API de rendu du HUD à vérifier (voir DragonQueenClient).
+ * HUD noir / violet (accent rouge sombre discret), une ligne par information, sans
+ * chevauchement. Dessiné uniquement avec des rectangles. Dragons de naissance seulement.
  */
 public final class DragonHud {
-    private static final int BLACK = 0xE00A0610;
+    private static final int BLACK = 0xE60A0610;
     private static final int PURPLE = 0xFF8A2BE2;
     private static final int PURPLE_DARK = 0xFF3A1566;
     private static final int DARK_RED = 0xFF5A0F1E;
-    private static final int TEXT = 0xFFE9D8FF;
+    private static final int WHITE = 0xFFFFFFFF;
+    private static final int SOFT = 0xFFE9D8FF;
+    private static final int GOLD = 0xFFD4AF37;
 
     private DragonHud() {}
 
@@ -25,32 +26,37 @@ public final class DragonHud {
         if (ClientOriginState.get() != Origin.DRAGON) return;
         Minecraft mc = Minecraft.getInstance();
 
-        int x = 8, y = 8, w = 130;
+        int x = 8, y = 8, w = 150;
+        boolean hasPoints = ClientProgressState.skillPoints > 0;
+        int h = hasPoints ? 74 : 62;
 
-        g.fill(x - 4, y - 4, x + w + 4, y + 44, BLACK);
+        g.fill(x - 4, y - 4, x + w + 4, y + h, BLACK);
         g.fill(x - 4, y - 4, x + w + 4, y - 3, PURPLE);
-        g.fill(x - 4, y + 43, x + w + 4, y + 44, DARK_RED);
+        g.fill(x - 4, y + h - 1, x + w + 4, y + h, DARK_RED);
 
-        g.text(mc.font, Component.literal(Progression.stageName(ClientProgressState.stage)), x, y, TEXT, false);
-        g.text(mc.font, Component.literal("Niv. " + ClientProgressState.level), x + w - 40, y, PURPLE, false);
+        // Ligne 1 : stade. Ligne 2 : niveau.
+        g.text(mc.font, Component.literal(Progression.stageName(ClientProgressState.stage)), x, y, WHITE, true);
+        g.text(mc.font, Component.literal("Niveau " + ClientProgressState.level), x, y + 11, SOFT, true);
 
-        // Énergie draconique
+        // Barre d'énergie + libellé en dessous
         float maxE = Math.max(1f, ClientProgressState.maxEnergy);
         int eFill = (int) (w * Math.min(1f, ClientProgressState.energy / maxE));
-        g.fill(x, y + 12, x + w, y + 20, PURPLE_DARK);
-        g.fill(x, y + 12, x + eFill, y + 20, PURPLE);
-        g.text(mc.font, Component.literal("Énergie " + Math.round(ClientProgressState.energy) + "/" + Math.round(maxE)),
-                x, y + 22, TEXT, false);
+        g.fill(x, y + 24, x + w, y + 32, PURPLE_DARK);
+        g.fill(x, y + 24, x + eFill, y + 32, PURPLE);
+        g.text(mc.font, Component.literal("Énergie : " + Math.round(ClientProgressState.energy)
+                + " / " + Math.round(maxE)), x, y + 35, WHITE, true);
 
-        // XP
+        // Barre d'XP + libellé
         int needed = Math.max(1, ClientProgressState.xpNeeded);
         int xFill = (int) (w * Math.min(1f, ClientProgressState.xp / (float) needed));
-        g.fill(x, y + 34, x + w, y + 36, PURPLE_DARK);
-        g.fill(x, y + 34, x + xFill, y + 36, DARK_RED);
+        g.fill(x, y + 47, x + w, y + 50, PURPLE_DARK);
+        g.fill(x, y + 47, x + xFill, y + 50, DARK_RED);
+        g.text(mc.font, Component.literal("XP : " + ClientProgressState.xp + " / " + needed),
+                x, y + 52, SOFT, true);
 
-        if (ClientProgressState.skillPoints > 0) {
-            g.text(mc.font, Component.literal("Points : " + ClientProgressState.skillPoints),
-                    x + w - 60, y + 22, 0xFFD4AF37, false); // or : détail exceptionnel
+        if (hasPoints) {
+            g.text(mc.font, Component.literal("Points : " + ClientProgressState.skillPoints + "  (touche H)"),
+                    x, y + 63, GOLD, true);
         }
     }
 }

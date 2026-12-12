@@ -6,6 +6,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Paquets du mod. ATTENTION (non compilé) : les noms Identifier / StreamCodec
  * suivent les noms officiels Mojang de 26.x ; à ajuster si le compilateur râle.
@@ -57,6 +60,54 @@ public final class ModPackets {
                 },
                 buf -> new SyncProgressS2C(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
                         buf.readVarInt(), buf.readVarInt(), buf.readFloat(), buf.readFloat()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Serveur -> client : niveaux de compétences (affichage ; le serveur reste la source de vérité). */
+    public record SyncSkillsS2C(Map<String, Integer> levels) implements CustomPacketPayload {
+        public static final Type<SyncSkillsS2C> TYPE = makeType("sync_skills");
+        public static final StreamCodec<RegistryFriendlyByteBuf, SyncSkillsS2C> CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeVarInt(p.levels.size());
+                    p.levels.forEach((id, lv) -> {
+                        buf.writeUtf(id);
+                        buf.writeVarInt(lv);
+                    });
+                },
+                buf -> {
+                    int n = Math.min(buf.readVarInt(), 256);
+                    Map<String, Integer> m = new HashMap<>();
+                    for (int i = 0; i < n; i++) m.put(buf.readUtf(64), buf.readVarInt());
+                    return new SyncSkillsS2C(m);
+                });
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Client -> serveur : demande d'achat d'un niveau de compétence. Le serveur valide tout. */
+    public record BuySkillC2S(String id) implements CustomPacketPayload {
+        public static final Type<BuySkillC2S> TYPE = makeType("buy_skill");
+        public static final StreamCodec<RegistryFriendlyByteBuf, BuySkillC2S> CODEC =
+                StreamCodec.composite(ByteBufCodecs.STRING_UTF8, BuySkillC2S::id, BuySkillC2S::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Client -> serveur : demande de réinitialisation de l'arbre (confirmée côté écran). */
+    public record ResetSkillsC2S() implements CustomPacketPayload {
+        public static final Type<ResetSkillsC2S> TYPE = makeType("reset_skills");
+        public static final StreamCodec<RegistryFriendlyByteBuf, ResetSkillsC2S> CODEC =
+                StreamCodec.unit(new ResetSkillsC2S());
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

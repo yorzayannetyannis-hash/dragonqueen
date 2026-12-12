@@ -2,8 +2,13 @@
   "dragonqueen.origin.title": "Choisis ton origine",
   "dragonqueen.origin.human": "HUMAIN",
   "dragonqueen.origin.dragon": "DRAGON",
-  "dragonqueen.origin.human.desc": "Reste humain. Aucun pouvoir draconique.",
-  "dragonqueen.origin.dragon.desc": "Dragon de naissance. Seul chemin vers la Reine des Dragons.",
-  "dragonqueen.origin.none": "Aucune",
-  "dragonqueen.origin.confirm_hint": "Ce choix est définitif."
+  "dragonqueen.origin.human.l1": "Reste humain.",
+  "dragonqueen.origin.human.l2": "Aucun pouvoir draconique.",
+  "dragonqueen.origin.human.l3": "Tu gardes ton apparence.",
+  "dragonqueen.origin.dragon.l1": "Dragon de naissance.",
+  "dragonqueen.origin.dragon.l2": "Pouvoirs, vol, dragon,",
+  "dragonqueen.origin.dragon.l3": "chemin vers la Reine.",
+  "dragonqueen.origin.confirm_hint": "Ce choix est définitif.",
+  "key.category.dragonqueen.main": "Dragon Queen",
+  "key.dragonqueen.open_tree": "Arbre de compétences"
 }

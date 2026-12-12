@@ -1,4 +1,4 @@
-# Dragon Queen — Étapes 1 à 3 (base, origine, progression, HUD)
+# Dragon Queen — Étapes 1 à 4 (base, origine, progression, HUD, arbre de compétences)
 
 ## Statut honnête
 - Code **écrit mais NON compilé et NON testé** (pas de réseau pour Gradle dans la session de génération).
@@ -39,6 +39,18 @@ Conseil : génère un projet vide avec le générateur de template de fabricmc.n
 - Points API à vérifier à la compilation : `HudElementRegistry`/`VanillaHudElements` (HUD),
   `ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY`, `ServerEntityWorldChangeEvents`,
   `ServerPlayer.sendSystemMessage`.
+
+## Étape 4 : lisibilité + arbre de compétences
+- Écran de choix et HUD refaits : une information par ligne, texte blanc sur fond sombre, plus de chevauchement.
+- Touche **H** (catégorie « Dragon Queen » dans Options > Commandes) : ouvre l'arbre, Dragons de naissance seulement.
+- 6 branches, 28 compétences, prérequis (stade, niveau, compétence précédente), coûts, achat et
+  réinitialisation (avec confirmation) **validés côté serveur**, sauvegarde immédiate à chaque achat.
+- **Seules 2 compétences ont un effet réel pour l'instant** : Réserve draconique (+10 % d'énergie max/niveau)
+  et Flux draconique (+10 % de régénération/niveau). Les 26 autres sont affichées « Bientôt disponible »
+  et refusées par le serveur : elles seront activées avec le pouvoir correspondant.
+- Pas encore : animation de déblocage, coût de réinitialisation configurable (la réinitialisation rend
+  tous les points), arbre de l'Humain infecté, liens dessinés entre compétences.
+- `tests/SkillsCheck.java` : 20 vérifications passées (achats, prérequis, remboursement, triche, données corrompues).
 
 ## Pas encore fait (étapes suivantes)
 Pouvoirs, Queen's Blade, vol, dragon, arbre de compétences, infection,

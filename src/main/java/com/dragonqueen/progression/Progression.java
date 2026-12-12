@@ -2,6 +2,9 @@ package com.dragonqueen.progression;
 
 import com.dragonqueen.data.Origin;
 import com.dragonqueen.data.PlayerData;
+import com.dragonqueen.skills.Skills;
+
+import java.util.HashMap;
 
 /**
  * Règles de progression, 100 % côté serveur. Aucune méthode ici ne touche au réseau
@@ -14,7 +17,7 @@ public final class Progression {
 
     public static final int MAX_LEVEL = 100;
     public static final int MAX_STAGE = 5;
-    /** Niveau minimum pour atteindre chaque stade (index = stade). Les quêtes viendront compléter. */
+    /** Niveau minimum pour atteindre chaque stade (index = stade). */
     private static final int[] STAGE_MIN_LEVEL = {0, 1, 10, 25, 45, 70};
     private static final int MAX_XP_PER_CALL = 1_000_000;
 
@@ -30,28 +33,37 @@ public final class Progression {
         return 100 + (level - 1) * 40;
     }
 
+    /** Énergie max de base selon le stade (sans compétences). */
     public static int maxEnergy(int stage) {
         return stage <= 0 ? 0 : 100 + 50 * (stage - 1);
     }
 
-    /** Énergie régénérée par seconde. */
+    /** Régénération de base par seconde selon le stade (sans compétences). */
     public static float regenPerSecond(int stage) {
         return stage <= 0 ? 0f : 2f + stage;
     }
 
+    /** Énergie max réelle du joueur : base du stade + compétence « Réserve draconique » (+10 %/niveau). */
+    public static float maxEnergy(PlayerData d) {
+        return maxEnergy(d.stage) * (1f + 0.10f * Skills.level(d, "energy_pool"));
+    }
+
+    /** Régénération réelle : base du stade + compétence « Flux draconique » (+10 %/niveau). */
+    public static float regenPerSecond(PlayerData d) {
+        return regenPerSecond(d.stage) * (1f + 0.10f * Skills.level(d, "energy_regen"));
+    }
+
     /** À appeler après tout changement d'origine : initialise ou efface la progression. */
     public static void onOriginChanged(PlayerData d) {
+        d.skills = new HashMap<>();
+        d.level = 1;
+        d.xp = 0;
+        d.skillPoints = 0;
         if (d.isDragon()) {
             d.stage = 1;
-            d.level = 1;
-            d.xp = 0;
-            d.skillPoints = 0;
-            d.energy = maxEnergy(1);
+            d.energy = maxEnergy(d);
         } else {
             d.stage = 0;
-            d.level = 1;
-            d.xp = 0;
-            d.skillPoints = 0;
             d.energy = 0f;
         }
     }
@@ -94,7 +106,7 @@ public final class Progression {
     public static boolean forceStage(PlayerData d, int stage) {
         if (!d.isDragon() || stage < 1 || stage > MAX_STAGE) return false;
         d.stage = stage;
-        d.energy = maxEnergy(stage);
+        d.energy = maxEnergy(d);
         return true;
     }
 
@@ -118,7 +130,7 @@ public final class Progression {
     }
 
     public static void clampEnergy(PlayerData d) {
-        float max = maxEnergy(d.stage);
+        float max = maxEnergy(d);
         if (d.energy > max) d.energy = max;
         if (d.energy < 0f) d.energy = 0f;
     }
@@ -134,22 +146,20 @@ public final class Progression {
     public static boolean regen(PlayerData d, float seconds) {
         if (!d.isDragon()) return false;
         float before = d.energy;
-        d.energy += regenPerSecond(d.stage) * seconds;
+        d.energy += regenPerSecond(d) * seconds;
         clampEnergy(d);
         return d.energy != before;
     }
 
     /** Remet des valeurs sûres si le fichier est incohérent (appelé au chargement). */
     public static void sanitize(PlayerData d) {
+        Skills.sanitize(d);
         if (!d.isDragon()) {
             d.stage = 0;
             d.energy = 0f;
-            d.skillPoints = Math.max(0, d.skillPoints);
-            if (d.origin() == Origin.NONE || d.origin() == Origin.HUMAN) {
-                d.level = 1;
-                d.xp = 0;
-                d.skillPoints = 0;
-            }
+            d.level = 1;
+            d.xp = 0;
+            d.skillPoints = 0;
             return;
         }
         if (d.stage < 1) d.stage = 1;

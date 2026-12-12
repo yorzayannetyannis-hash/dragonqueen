@@ -7,7 +7,7 @@ package com.dragonqueen.data;
  * prennent la valeur par défaut ci-dessous.
  */
 public class PlayerData {
-    public static final int SCHEMA_VERSION = 2;
+    public static final int SCHEMA_VERSION = 3;
 
     public int schemaVersion = SCHEMA_VERSION;
     /** Id numérique de l'origine (voir Origin). */
@@ -22,6 +22,8 @@ public class PlayerData {
     public int skillPoints = 0;
     /** Énergie draconique actuelle. */
     public float energy = 0f;
+    /** Niveaux de compétences achetées : id -> niveau (voir skills.Skills). */
+    public java.util.Map<String, Integer> skills = new java.util.HashMap<>();
 
     public Origin origin() {
         return Origin.fromId(origin);

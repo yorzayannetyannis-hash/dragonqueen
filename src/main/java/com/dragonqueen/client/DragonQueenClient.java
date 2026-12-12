@@ -2,15 +2,32 @@ package com.dragonqueen.client;
 
 import com.dragonqueen.data.Origin;
 import com.dragonqueen.network.ModPackets;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
+import java.util.HashMap;
+
 public class DragonQueenClient implements ClientModInitializer {
+    /** Catégorie « Dragon Queen » dans Options > Commandes (nom défini dans les fichiers de langue). */
+    private static final KeyMapping.Category CATEGORY =
+            KeyMapping.Category.register(Identifier.fromNamespaceAndPath("dragonqueen", "main"));
+
+    /**
+     * Seule la touche H est enregistrée pour l'instant : les autres touches (pouvoirs, lame,
+     * dragon...) seront ajoutées avec les fonctions qu'elles déclenchent, pour ne pas avoir
+     * de touches qui ne font rien.
+     */
+    private static KeyMapping openTree;
+
     @Override
     public void onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.SyncOriginS2C.TYPE, (payload, context) ->
@@ -26,6 +43,9 @@ public class DragonQueenClient implements ClientModInitializer {
             ClientProgressState.maxEnergy = payload.maxEnergy();
         });
 
+        ClientPlayNetworking.registerGlobalReceiver(ModPackets.SyncSkillsS2C.TYPE, (payload, context) ->
+                ClientSkillState.levels = new HashMap<>(payload.levels()));
+
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.OpenSelectionS2C.TYPE, (payload, context) ->
                 Minecraft.getInstance().execute(() ->
                         Minecraft.getInstance().gui.setScreen(new OriginSelectionScreen())));
@@ -34,9 +54,21 @@ public class DragonQueenClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ClientOriginState.set(Origin.NONE);
             ClientProgressState.reset();
+            ClientSkillState.reset();
         });
 
-        // API HUD de Fabric (non vérifiée pour 26.3 : si elle diffère, c'est ici qu'il faut corriger).
+        // Touche H : ouvrir l'arbre de compétences (Dragons de naissance uniquement).
+        openTree = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.dragonqueen.open_tree", InputConstants.Type.KEYSYM, InputConstants.KEY_H, CATEGORY));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openTree.consumeClick()) {
+                if (ClientOriginState.get() == Origin.DRAGON) {
+                    client.gui.setScreen(new SkillTreeScreen());
+                }
+            }
+        });
+
+        // API HUD de Fabric.
         HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR,
                 Identifier.fromNamespaceAndPath("dragonqueen", "dragon_hud"), DragonHud::render);
     }

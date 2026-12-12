@@ -6,6 +6,7 @@ import com.dragonqueen.data.PlayerData;
 import com.dragonqueen.data.PlayerDataStore;
 import com.dragonqueen.network.ModPackets;
 import com.dragonqueen.progression.Progression;
+import com.dragonqueen.skills.Skills;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents;
@@ -45,10 +46,18 @@ public class DragonQueenMod implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.OpenSelectionS2C.TYPE, ModPackets.OpenSelectionS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncOriginS2C.TYPE, ModPackets.SyncOriginS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncProgressS2C.TYPE, ModPackets.SyncProgressS2C.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncSkillsS2C.TYPE, ModPackets.SyncSkillsS2C.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ModPackets.ChooseOriginC2S.TYPE, ModPackets.ChooseOriginC2S.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ModPackets.BuySkillC2S.TYPE, ModPackets.BuySkillC2S.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ModPackets.ResetSkillsC2S.TYPE, ModPackets.ResetSkillsC2S.CODEC);
 
         ServerPlayNetworking.registerGlobalReceiver(ModPackets.ChooseOriginC2S.TYPE, (payload, context) ->
                 handleChoice(context.player(), payload.originId()));
+
+        ServerPlayNetworking.registerGlobalReceiver(ModPackets.BuySkillC2S.TYPE, (payload, context) ->
+                handleBuy(context.player(), payload.id()));
+        ServerPlayNetworking.registerGlobalReceiver(ModPackets.ResetSkillsC2S.TYPE, (payload, context) ->
+                handleReset(context.player()));
 
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             store = new PlayerDataStore(server.getWorldPath(LevelResource.ROOT));
@@ -135,6 +144,35 @@ public class DragonQueenMod implements ModInitializer {
         LOGGER.info("{} a choisi l'origine {}", player.getName().getString(), wanted.key());
     }
 
+    /** Achat d'un niveau de compétence : toutes les règles sont vérifiées ici, jamais côté client. */
+    private void handleBuy(ServerPlayer player, String id) {
+        if (store == null) return;
+        PlayerData d = store.get(player.getUUID());
+        String error = Skills.tryBuy(d, id);
+        if (error != null) {
+            player.sendSystemMessage(Component.literal("§cCompétence refusée : " + error));
+            pushState(player); // resynchronise un client désynchronisé
+            return;
+        }
+        store.markDirty(player.getUUID());
+        store.saveNow(player.getUUID()); // déblocage de compétence : sauvegarde immédiate
+        Skills.Skill s = Skills.get(id);
+        player.sendSystemMessage(Component.literal("§5Compétence améliorée : §d" + s.name()
+                + " §5(niv. " + Skills.level(d, id) + "/" + s.maxLevel() + ")"));
+        pushState(player);
+    }
+
+    private void handleReset(ServerPlayer player) {
+        if (store == null) return;
+        PlayerData d = store.get(player.getUUID());
+        if (!d.isDragon()) return;
+        int refund = Skills.reset(d);
+        store.markDirty(player.getUUID());
+        store.saveNow(player.getUUID());
+        player.sendSystemMessage(Component.literal("§5Arbre réinitialisé : §d" + refund + " point(s) rendus."));
+        pushState(player);
+    }
+
     /** Donne de l'XP, prévient le joueur, sauvegarde si niveau/stade gagné, synchronise. */
     public static void gainXp(ServerPlayer player, long amount) {
         PlayerData d = store.get(player.getUUID());
@@ -157,6 +195,7 @@ public class DragonQueenMod implements ModInitializer {
     public static void pushState(ServerPlayer player) {
         PlayerData d = store.get(player.getUUID());
         ServerPlayNetworking.send(player, new ModPackets.SyncOriginS2C(d.origin().id()));
+        ServerPlayNetworking.send(player, new ModPackets.SyncSkillsS2C(new java.util.HashMap<>(d.skills)));
         syncProgress(player);
     }
 
@@ -164,6 +203,6 @@ public class DragonQueenMod implements ModInitializer {
         PlayerData d = store.get(player.getUUID());
         ServerPlayNetworking.send(player, new ModPackets.SyncProgressS2C(
                 d.stage, d.level, d.xp, Progression.xpForNext(d.level), d.skillPoints,
-                d.energy, Progression.maxEnergy(d.stage)));
+                d.energy, Progression.maxEnergy(d)));
     }
 }

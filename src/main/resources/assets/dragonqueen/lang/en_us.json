@@ -2,8 +2,13 @@
   "dragonqueen.origin.title": "Choose your origin",
   "dragonqueen.origin.human": "HUMAN",
   "dragonqueen.origin.dragon": "DRAGON",
-  "dragonqueen.origin.human.desc": "Stay human. No draconic powers.",
-  "dragonqueen.origin.dragon.desc": "Born dragon. The only path to the Dragon Queen.",
-  "dragonqueen.origin.none": "None",
-  "dragonqueen.origin.confirm_hint": "This choice is permanent."
+  "dragonqueen.origin.human.l1": "Stay human.",
+  "dragonqueen.origin.human.l2": "No draconic powers.",
+  "dragonqueen.origin.human.l3": "You keep your look.",
+  "dragonqueen.origin.dragon.l1": "Born dragon.",
+  "dragonqueen.origin.dragon.l2": "Powers, flight, dragon,",
+  "dragonqueen.origin.dragon.l3": "path to the Queen.",
+  "dragonqueen.origin.confirm_hint": "This choice is permanent.",
+  "key.category.dragonqueen.main": "Dragon Queen",
+  "key.dragonqueen.open_tree": "Skill tree"
 }
