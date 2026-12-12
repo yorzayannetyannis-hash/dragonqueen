@@ -55,7 +55,7 @@ public final class Skills {
 
     static {
         // --- Puissance draconique ---
-        add(Branch.PUISSANCE, "claws", "Griffes acérées", "Renforce les griffes draconiques.", "+10 % de dégâts par niveau", 5, 1, 1, 2, null, 0, false);
+        add(Branch.PUISSANCE, "claws", "Griffes acérées", "Renforce tes coups au corps à corps.", "+10 % de dégâts par niveau", 5, 1, 1, 1, null, 0, true);
         add(Branch.PUISSANCE, "magic", "Magie draconique", "Renforce les attaques magiques.", "+10 % de dégâts magiques par niveau", 5, 1, 2, 5, "claws", 1, false);
         add(Branch.PUISSANCE, "explosion", "Explosions", "Augmente la puissance des explosions.", "+10 % de zone par niveau", 5, 2, 3, 25, "magic", 2, false);
         add(Branch.PUISSANCE, "ultimate", "Attaque ultime", "Libère toute ta puissance.", "+15 % de dégâts par niveau", 3, 3, 4, 45, "explosion", 2, false);
@@ -67,14 +67,16 @@ public final class Skills {
         add(Branch.FLAMMES, "breath_cost", "Économie d'énergie", "Réduit le coût des souffles.", "-8 % de coût par niveau", 3, 2, 3, 25, "end_breath", 2, false);
 
         // --- Mobilité et vol ---
-        add(Branch.MOBILITE, "flight_speed", "Vitesse de vol", "Vole plus vite.", "+8 % de vitesse par niveau", 5, 1, 2, 10, null, 0, false);
-        add(Branch.MOBILITE, "accel", "Accélération", "Accélère plus vite en vol.", "+10 % d'accélération par niveau", 3, 2, 2, 12, "flight_speed", 1, false);
-        add(Branch.MOBILITE, "stamina", "Endurance de vol", "Vole plus longtemps.", "+10 % d'endurance par niveau", 5, 1, 3, 25, "flight_speed", 1, false);
+        add(Branch.MOBILITE, "agility", "Agilité draconique", "Tu te déplaces plus vite.", "+6 % de vitesse par niveau", 5, 1, 1, 1, null, 0, true);
+        add(Branch.MOBILITE, "accel", "Accélération", "Accélère plus vite en vol.", "+10 % d'accélération par niveau", 3, 2, 2, 12, "agility", 1, false);
+        add(Branch.MOBILITE, "stamina", "Endurance de vol", "Vole plus longtemps.", "+10 % d'endurance par niveau", 5, 1, 3, 25, "agility", 1, false);
         add(Branch.MOBILITE, "hover", "Vol stationnaire", "Reste immobile dans les airs.", "Débloque le vol stationnaire", 1, 3, 3, 30, "accel", 2, false);
 
         // --- Pouvoir royal (les 2 premières sont actives dès maintenant) ---
         add(Branch.ROYAL, "energy_pool", "Réserve draconique", "Augmente ton énergie draconique maximale.", "+10 % d'énergie max par niveau", 5, 1, 1, 1, null, 0, true);
         add(Branch.ROYAL, "energy_regen", "Flux draconique", "Accélère la régénération d'énergie.", "+10 % de régénération par niveau", 5, 1, 1, 3, "energy_pool", 1, true);
+        add(Branch.ROYAL, "vitality", "Vitalité royale", "Augmente ta vie maximale.", "+1 cœur par niveau", 5, 1, 1, 2, "energy_pool", 2, true);
+        add(Branch.ROYAL, "scales", "Écailles royales", "Durcit ta peau.", "+1 d'armure par niveau", 5, 1, 2, 5, "vitality", 1, true);
         add(Branch.ROYAL, "roar", "Rugissement royal", "Améliore le rugissement.", "+10 % de portée par niveau", 3, 2, 3, 25, "energy_regen", 2, false);
         add(Branch.ROYAL, "teleport", "Téléportation", "Améliore la téléportation.", "+4 blocs de portée par niveau", 3, 2, 3, 30, "energy_pool", 2, false);
         add(Branch.ROYAL, "aura", "Aura de la Reine", "Renforce l'aura royale.", "+10 % d'effet par niveau", 3, 2, 4, 45, "energy_pool", 3, false);

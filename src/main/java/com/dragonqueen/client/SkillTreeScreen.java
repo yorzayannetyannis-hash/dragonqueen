@@ -176,10 +176,12 @@ public class SkillTreeScreen extends Screen {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
         computeBounds();
         g.fill(0, 0, this.width, this.height, BLACK);
-        g.fill(pl, pt, pl + pw, pt + ph, PANEL);
-        g.fill(pl, pt, pl + pw, pt + 2, PURPLE);
-        g.fill(pl, pt + ph - 2, pl + pw, pt + ph, DARK_RED);
-        g.text(this.font, Component.literal("Arbre de compétences"), pl + 8, pt + 9, WHITE, true);
+        UiStyle.panel(g, pl, pt, pl + pw, pt + ph);
+        g.text(this.font, Component.literal("Arbre de compétences"), pl + 10, pt + 9, WHITE, true);
+        String info = "Niv. " + ClientProgressState.level + "  XP " + ClientProgressState.xp + "/"
+                + ClientProgressState.xpNeeded + "  (+1 point par niveau)";
+        if (pl + 140 + info.length() * 6 > dx0 - 4) info = "Niv. " + ClientProgressState.level;
+        g.text(this.font, Component.literal(info), pl + 140, pt + 9, SOFT, true);
         g.text(this.font, Component.literal("Points : " + ClientProgressState.skillPoints),
                 dx0, pt + 9, GOLD, true);
         g.fill(mx0, my0, mx1, my1, MAPBG);
@@ -295,7 +297,7 @@ public class SkillTreeScreen extends Screen {
 
     private void drawDetails(GuiGraphicsExtractor g) {
         int dy = my0, dh = (pt + ph - 58) - my0;
-        g.fill(dx0, dy, dx0 + DW, dy + dh, COLUMN);
+        UiStyle.inset(g, dx0, dy, dx0 + DW, dy + dh);
         boolean canBuy = false;
         if (selected == null) {
             lines(g, wrap("Clique sur un nœud pour voir ses détails.", 20), dx0 + 4, dy + 4, SOFT);
@@ -305,6 +307,12 @@ public class SkillTreeScreen extends Screen {
             int y = dy + 4;
             y = lines(g, wrap(s.name(), 20), dx0 + 4, y, WHITE);
             y = lines(g, wrap(s.branch().label + " - " + SkillLayout.rarity(s).label, 20), dx0 + 4, y, GREY);
+            y = lines(g, wrap("État : " + switch (stateOf(s)) {
+                case OWNED -> "acquise";
+                case AVAILABLE -> "achetable";
+                case LOCKED -> "verrouillée";
+                case SOON -> "bientôt";
+            }, 20), dx0 + 4, y, UiStyle.PURPLE_LIGHT);
             y += 3;
             y = lines(g, wrap(s.description(), 20), dx0 + 4, y, SOFT);
             y += 3;

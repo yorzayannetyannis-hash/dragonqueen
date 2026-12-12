@@ -9,8 +9,9 @@ public class ProgressionCheck {
     check(Progression.maxEnergy(h.stage)==0 && !Progression.regen(h,5), "Humain: pas d'energie");
     PlayerData d = new PlayerData(); d.setOrigin(Origin.DRAGON); Progression.onOriginChanged(d);
     check(d.stage==1 && d.level==1 && d.energy==100, "Dragon demarre stade 1, energie max");
+    check(d.skillPoints==Progression.STARTER_SKILL_POINTS, "un nouveau Dragon recoit les points de depart");
     Progression.addXp(d, 100);
-    check(d.level==2 && d.skillPoints==1, "100 xp -> niveau 2, 1 point");
+    check(d.level==2 && d.skillPoints==Progression.STARTER_SKILL_POINTS+1, "100 xp -> niveau 2, +1 point");
     for(int i=0;i<200;i++) Progression.addXp(d, 1_000_000);
     check(d.level==Progression.MAX_LEVEL && d.stage==5, "xp massive -> niveau max et stade 5");
     check(d.xp==0, "xp remise a 0 au niveau max");

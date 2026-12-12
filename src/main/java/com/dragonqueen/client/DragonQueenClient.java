@@ -14,6 +14,13 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
+import com.dragonqueen.client.render.ClientStageState;
+import com.dragonqueen.client.render.DragonPartsLayer;
+import com.dragonqueen.client.render.DragonPartsModel;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+
 import java.util.HashMap;
 
 public class DragonQueenClient implements ClientModInitializer {
@@ -46,6 +53,21 @@ public class DragonQueenClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.SyncSkillsS2C.TYPE, (payload, context) ->
                 ClientSkillState.levels = new HashMap<>(payload.levels()));
 
+        ClientPlayNetworking.registerGlobalReceiver(ModPackets.SyncStagesS2C.TYPE, (payload, context) ->
+                ClientStageState.set(payload.stages()));
+
+        // Modèle 3D : une définition de couche par stade, puis la couche sur le rendu des joueurs.
+        for (int stage = 1; stage <= 5; stage++) {
+            final int st = stage;
+            ModelLayerRegistry.registerModelLayer(DragonPartsModel.layer(st), () -> DragonPartsModel.createLayer(st));
+        }
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
+            if (renderer instanceof AvatarRenderer<?> avatar) {
+                helper.register(new DragonPartsLayer((net.minecraft.client.renderer.entity.RenderLayerParent) avatar,
+                        context.getModelSet()));
+            }
+        });
+
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.OpenSelectionS2C.TYPE, (payload, context) ->
                 Minecraft.getInstance().execute(() ->
                         Minecraft.getInstance().gui.setScreen(new OriginSelectionScreen())));
@@ -55,6 +77,7 @@ public class DragonQueenClient implements ClientModInitializer {
             ClientOriginState.set(Origin.NONE);
             ClientProgressState.reset();
             ClientSkillState.reset();
+            ClientStageState.reset();
         });
 
         // Touche H : ouvrir l'arbre de compétences (Dragons de naissance uniquement).

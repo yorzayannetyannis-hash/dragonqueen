@@ -1,0 +1,142 @@
+package com.dragonqueen.client.render;
+
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.resources.Identifier;
+
+/**
+ * Parties « dragon » ajoutées au joueur : cornes, queue, ailes, couronne, cape.
+ * Il y a un modèle par stade (1 à 5) : chaque stade ne contient que ses propres pièces,
+ * ce qui évite de partager un état entre joueurs pendant le rendu.
+ */
+public class DragonPartsModel extends EntityModel<AvatarRenderState> {
+    public static final Identifier TEXTURE =
+            Identifier.fromNamespaceAndPath("dragonqueen", "textures/entity/dragon_parts.png");
+
+    public static ModelLayerLocation layer(int stage) {
+        return new ModelLayerLocation(Identifier.fromNamespaceAndPath("dragonqueen", "dragon_parts_" + stage), "main");
+    }
+
+    private final int stage;
+    private final ModelPart head;
+    private final ModelPart wingL;
+    private final ModelPart wingR;
+    private final ModelPart tail1;
+    private final ModelPart tail2;
+    private final ModelPart cape;
+    private final ModelPart hair;
+
+    public DragonPartsModel(ModelPart root, int stage) {
+        super(root);
+        this.stage = stage;
+        this.head = root.getChild("head");
+        this.wingL = stage >= 3 ? root.getChild("wing_l") : null;
+        this.wingR = stage >= 3 ? root.getChild("wing_r") : null;
+        this.tail1 = stage >= 2 ? root.getChild("tail1") : null;
+        this.tail2 = stage >= 2 ? root.getChild("tail2") : null;
+        this.cape = stage >= 5 ? root.getChild("cape") : null;
+        this.hair = stage >= 5 ? root.getChild("hair") : null;
+    }
+
+    public static LayerDefinition createLayer(int stage) {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+
+        // Tête : cornes (+ couronne au stade 5). Le pivot est le sommet du cou, comme la tête du joueur.
+        int hornH = stage >= 4 ? 5 : (stage >= 2 ? 4 : 2);
+        CubeListBuilder headCubes = CubeListBuilder.create().texOffs(0, 0)
+                .addBox(-4.0f, -8.0f - hornH, -1.0f, 1.0f, hornH, 1.0f)
+                .addBox(3.0f, -8.0f - hornH, -1.0f, 1.0f, hornH, 1.0f);
+        if (stage >= 4) {
+            headCubes.addBox(-5.0f, -10.0f, 0.0f, 1.0f, 3.0f, 1.0f)
+                    .addBox(4.0f, -10.0f, 0.0f, 1.0f, 3.0f, 1.0f);
+        }
+        if (stage >= 5) {
+            headCubes.texOffs(32, 0)
+                    .addBox(-4.5f, -9.0f, -4.5f, 9.0f, 1.0f, 1.0f)
+                    .addBox(-4.5f, -9.0f, 3.5f, 9.0f, 1.0f, 1.0f)
+                    .addBox(-4.5f, -9.0f, -3.5f, 1.0f, 1.0f, 7.0f)
+                    .addBox(3.5f, -9.0f, -3.5f, 1.0f, 1.0f, 7.0f)
+                    .addBox(-0.5f, -11.0f, -4.5f, 1.0f, 2.0f, 1.0f)
+                    .addBox(-2.5f, -10.0f, -4.5f, 1.0f, 1.0f, 1.0f)
+                    .addBox(1.5f, -10.0f, -4.5f, 1.0f, 1.0f, 1.0f)
+                    // Frange de cheveux et yeux violets lumineux.
+                    .texOffs(22, 50).addBox(-4.5f, -8.6f, -4.6f, 9.0f, 1.0f, 1.0f)
+                    .texOffs(0, 56).addBox(-3.0f, -4.3f, -4.3f, 2.0f, 1.0f, 1.0f)
+                    .addBox(1.0f, -4.3f, -4.3f, 2.0f, 1.0f, 1.0f);
+        }
+        root.addOrReplaceChild("head", headCubes, PartPose.ZERO);
+
+        if (stage >= 2) {
+            int len = stage >= 4 ? 8 : 6;
+            root.addOrReplaceChild("tail1", CubeListBuilder.create().texOffs(0, 0)
+                    .addBox(-1.5f, 0.0f, 0.0f, 3.0f, 3.0f, len), PartPose.offset(0.0f, 9.0f, 2.0f));
+            root.addOrReplaceChild("tail2", CubeListBuilder.create().texOffs(0, 0)
+                    .addBox(-1.0f, 0.0f, 0.0f, 2.0f, 2.0f, len), PartPose.offset(0.0f, 9.5f, 2.0f + len));
+        }
+
+        if (stage >= 3) {
+            int span = stage >= 5 ? 20 : (stage >= 4 ? 16 : 9);
+            int h = stage >= 5 ? 18 : (stage >= 4 ? 14 : 8);
+            root.addOrReplaceChild("wing_r", CubeListBuilder.create().texOffs(0, 16)
+                    .addBox(0.0f, -2.0f, 0.0f, span, h, 1.0f), PartPose.offset(1.5f, 1.0f, 2.5f));
+            root.addOrReplaceChild("wing_l", CubeListBuilder.create().texOffs(0, 16).mirror()
+                    .addBox(-span, -2.0f, 0.0f, span, h, 1.0f), PartPose.offset(-1.5f, 1.0f, 2.5f));
+        }
+
+        if (stage >= 5) {
+            root.addOrReplaceChild("cape", CubeListBuilder.create().texOffs(0, 36)
+                    .addBox(-5.0f, 0.0f, 0.0f, 10.0f, 18.0f, 1.0f), PartPose.offset(0.0f, 0.5f, 2.3f));
+            // Armure de la Reine : épaulières, plastron, ceinture dorée, jupe d'armure.
+            root.addOrReplaceChild("armor", CubeListBuilder.create().texOffs(22, 36)
+                    .addBox(4.0f, -2.8f, -3.0f, 5.0f, 3.0f, 6.0f)
+                    .addBox(-9.0f, -2.8f, -3.0f, 5.0f, 3.0f, 6.0f)
+                    .addBox(-4.5f, 0.5f, -2.9f, 9.0f, 6.0f, 1.0f)
+                    .addBox(-5.0f, 11.0f, -3.0f, 10.0f, 7.0f, 6.0f)
+                    .texOffs(32, 0)
+                    .addBox(-4.5f, 10.0f, -2.6f, 9.0f, 1.0f, 5.2f)
+                    .addBox(-0.7f, 2.5f, -3.1f, 1.4f, 1.4f, 0.4f)
+                    .addBox(4.5f, -3.6f, -0.5f, 1.0f, 1.0f, 1.0f)
+                    .addBox(-5.5f, -3.6f, -0.5f, 1.0f, 1.0f, 1.0f), PartPose.ZERO);
+            // Longs cheveux, séparés de la tête pour onduler seuls.
+            root.addOrReplaceChild("hair", CubeListBuilder.create().texOffs(22, 50)
+                    .addBox(-4.5f, 0.0f, 0.0f, 9.0f, 12.0f, 1.0f), PartPose.offset(0.0f, -7.0f, 4.0f));
+        }
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    @Override
+    public void setupAnim(AvatarRenderState state) {
+        super.setupAnim(state);
+        float t = state.ageInTicks;
+        head.yRot = state.yRot * ((float) Math.PI / 180f);
+        head.xRot = state.xRot * ((float) Math.PI / 180f);
+        if (tail1 != null) {
+            float sway = (float) Math.sin(t * 0.12f) * 0.18f;
+            tail1.yRot = sway;
+            tail1.xRot = 0.35f;
+            tail2.yRot = sway * 1.6f;
+            tail2.xRot = 0.15f;
+            // La seconde partie suit la première.
+            tail2.x = (float) Math.sin(sway) * 6.0f;
+        }
+        if (wingR != null) {
+            float flap = 0.55f + (float) Math.sin(t * 0.10f) * 0.22f;
+            wingR.yRot = flap;
+            wingL.yRot = -flap;
+            wingR.zRot = 0.15f;
+            wingL.zRot = -0.15f;
+        }
+        if (cape != null) {
+            cape.xRot = 0.12f + (float) Math.sin(t * 0.08f) * 0.05f;
+            hair.xRot = 0.08f + (float) Math.sin(t * 0.07f + 1.0f) * 0.06f;
+        }
+    }
+}

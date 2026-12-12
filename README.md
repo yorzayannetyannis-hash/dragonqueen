@@ -61,6 +61,16 @@ Conseil : génère un projet vide avec le générateur de template de fabricmc.n
 - `tests/SkillLayoutCheck.java` : vérifie positions, absence de chevauchement, prérequis, 6 raretés.
 - API à surveiller à la compilation : `MouseButtonEvent` (clic, glisser), `mouseScrolled`.
 
+## Étape 6 : correctifs
+- Un nouveau Dragon reçoit 3 points de compétence au départ (les Dragons déjà créés : `/dragonqueen skillpoints add @s 10`).
+- 6 compétences réelles : Réserve et Flux draconiques (énergie), Griffes acérées (+10 % dégâts), Agilité draconique
+  (+6 % vitesse), Vitalité royale (+1 cœur), Écailles royales (+1 armure). Appliquées côté serveur via les attributs
+  Minecraft (`effects/SkillEffects.java`), idempotent, rafraîchi chaque seconde (couvre mort, dimension, reconnexion).
+- Chaque stade donne +1 cœur et +0,5 dégât (stades 2 à 5).
+- Aura de particules violettes autour des Dragons, plus dense à chaque stade (visible de tous).
+- Interface : style commun `client/UiStyle.java` (cadre à double bordure, dégradés, barres graduées, coins dorés).
+- PAS ENCORE FAIT : skin / modèle 3D qui évolue (cornes, queue, ailes). C'est l'étape suivante.
+
 ## Pas encore fait (étapes suivantes)
 Pouvoirs, Queen's Blade, vol, dragon, arbre de compétences, infection,
 modèles 3D, touches, commandes `infection`, `power`, `blade`, `dragon`, `reload`/config.

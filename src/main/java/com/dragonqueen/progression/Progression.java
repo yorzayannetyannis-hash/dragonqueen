@@ -20,6 +20,8 @@ public final class Progression {
     /** Niveau minimum pour atteindre chaque stade (index = stade). */
     private static final int[] STAGE_MIN_LEVEL = {0, 1, 10, 25, 45, 70};
     private static final int MAX_XP_PER_CALL = 1_000_000;
+    /** Points offerts à un nouveau Dragon pour qu'il puisse tout de suite essayer l'arbre. */
+    public static final int STARTER_SKILL_POINTS = 3;
 
     public static final String[] STAGE_NAMES = {
             "Aucun", "Jeune Dragon", "Dragon éveillé", "Dragon évolué", "Héritière des Dragons", "Reine des Dragons"
@@ -61,6 +63,7 @@ public final class Progression {
         d.skillPoints = 0;
         if (d.isDragon()) {
             d.stage = 1;
+            d.skillPoints = STARTER_SKILL_POINTS;
             d.energy = maxEnergy(d);
         } else {
             d.stage = 0;

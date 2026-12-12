@@ -91,6 +91,30 @@ public final class ModPackets {
         }
     }
 
+    /** Serveur -> tous les clients : stade de chaque Dragon en ligne (pour dessiner leur apparence). */
+    public record SyncStagesS2C(Map<java.util.UUID, Integer> stages) implements CustomPacketPayload {
+        public static final Type<SyncStagesS2C> TYPE = makeType("sync_stages");
+        public static final StreamCodec<RegistryFriendlyByteBuf, SyncStagesS2C> CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeVarInt(p.stages.size());
+                    p.stages.forEach((id, st) -> {
+                        buf.writeUUID(id);
+                        buf.writeVarInt(st);
+                    });
+                },
+                buf -> {
+                    int n = Math.min(buf.readVarInt(), 1024);
+                    Map<java.util.UUID, Integer> m = new HashMap<>();
+                    for (int i = 0; i < n; i++) m.put(buf.readUUID(), buf.readVarInt());
+                    return new SyncStagesS2C(m);
+                });
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** Client -> serveur : demande d'achat d'un niveau de compétence. Le serveur valide tout. */
     public record BuySkillC2S(String id) implements CustomPacketPayload {
         public static final Type<BuySkillC2S> TYPE = makeType("buy_skill");

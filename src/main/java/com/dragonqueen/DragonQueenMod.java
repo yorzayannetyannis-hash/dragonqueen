@@ -4,6 +4,7 @@ import com.dragonqueen.command.DragonQueenCommand;
 import com.dragonqueen.data.Origin;
 import com.dragonqueen.data.PlayerData;
 import com.dragonqueen.data.PlayerDataStore;
+import com.dragonqueen.effects.SkillEffects;
 import com.dragonqueen.network.ModPackets;
 import com.dragonqueen.progression.Progression;
 import com.dragonqueen.skills.Skills;
@@ -16,7 +17,9 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
@@ -36,6 +39,7 @@ public class DragonQueenMod implements ModInitializer {
     private static PlayerDataStore store;
     private static int saveTicks = 0;
     private static int regenTicks = 0;
+    private static int auraTicks = 0;
 
     public static PlayerDataStore store() {
         return store;
@@ -47,6 +51,7 @@ public class DragonQueenMod implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncOriginS2C.TYPE, ModPackets.SyncOriginS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncProgressS2C.TYPE, ModPackets.SyncProgressS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncSkillsS2C.TYPE, ModPackets.SyncSkillsS2C.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncStagesS2C.TYPE, ModPackets.SyncStagesS2C.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ModPackets.ChooseOriginC2S.TYPE, ModPackets.ChooseOriginC2S.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ModPackets.BuySkillC2S.TYPE, ModPackets.BuySkillC2S.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(ModPackets.ResetSkillsC2S.TYPE, ModPackets.ResetSkillsC2S.CODEC);
@@ -63,6 +68,7 @@ public class DragonQueenMod implements ModInitializer {
             store = new PlayerDataStore(server.getWorldPath(LevelResource.ROOT));
             saveTicks = 0;
             regenTicks = 0;
+            auraTicks = 0;
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             if (store != null) store.saveAll();
@@ -71,10 +77,32 @@ public class DragonQueenMod implements ModInitializer {
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             if (store == null) return;
-            if (++regenTicks >= REGEN_INTERVAL_TICKS) {
-                regenTicks = 0;
+            // Aura violette autour des Dragons : plus le stade est haut, plus elle est dense (visible de tous).
+            if (++auraTicks >= 10) {
+                auraTicks = 0;
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                     PlayerData d = store.get(p.getUUID());
+                    if (!d.isDragon() || !(p.level() instanceof ServerLevel sl)) continue;
+                    sl.sendParticles(ParticleTypes.WITCH, p.getX(), p.getY() + 1.0, p.getZ(), d.stage, 0.4, 0.7, 0.4, 0.01);
+                    if (d.stage >= 3) {
+                        sl.sendParticles(ParticleTypes.PORTAL, p.getX(), p.getY() + 1.0, p.getZ(), d.stage * 3, 0.5, 0.8, 0.5, 0.2);
+                    }
+                }
+            }
+            if (++regenTicks >= REGEN_INTERVAL_TICKS) {
+                regenTicks = 0;
+                // Apparence : le stade de chaque Dragon en ligne est envoyé à tous les joueurs.
+                java.util.Map<java.util.UUID, Integer> stages = new java.util.HashMap<>();
+                for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                    PlayerData d = store.get(p.getUUID());
+                    if (d.isDragon()) stages.put(p.getUUID(), d.stage);
+                }
+                for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                    ServerPlayNetworking.send(p, new ModPackets.SyncStagesS2C(stages));
+                }
+                for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                    PlayerData d = store.get(p.getUUID());
+                    SkillEffects.apply(p, d); // stades et compétences : santé, dégâts, vitesse, armure
                     // Pas de markDirty : l'énergie est sauvegardée avec le flush périodique / la déconnexion.
                     if (Progression.regen(d, REGEN_INTERVAL_TICKS / 20f)) syncProgress(p);
                 }
@@ -194,6 +222,7 @@ public class DragonQueenMod implements ModInitializer {
     /** Envoie origine + progression. À appeler après toute modification (commandes admin comprises). */
     public static void pushState(ServerPlayer player) {
         PlayerData d = store.get(player.getUUID());
+        SkillEffects.apply(player, d);
         ServerPlayNetworking.send(player, new ModPackets.SyncOriginS2C(d.origin().id()));
         ServerPlayNetworking.send(player, new ModPackets.SyncSkillsS2C(new java.util.HashMap<>(d.skills)));
         syncProgress(player);

@@ -54,11 +54,9 @@ public class OriginSelectionScreen extends Screen {
         int cx = this.width / 2;
         int top = this.height / 2 - PANEL_H / 2;
 
-        g.fill(cx - PANEL_W / 2, top, cx + PANEL_W / 2, top + PANEL_H, PANEL);
-        g.fill(cx - PANEL_W / 2, top, cx + PANEL_W / 2, top + 2, PURPLE);
-        g.fill(cx - PANEL_W / 2, top + PANEL_H - 2, cx + PANEL_W / 2, top + PANEL_H, PURPLE);
+        UiStyle.panel(g, cx - PANEL_W / 2, top, cx + PANEL_W / 2, top + PANEL_H);
         g.centeredText(this.font, this.title, cx, top + 10, WHITE);
-        g.fill(cx - 60, top + 24, cx + 60, top + 25, DARK_RED);
+        UiStyle.titleRule(g, cx, top + 24, 70);
 
         column(g, cx - 100, top, "human");
         column(g, cx + 100, top, "dragon");
@@ -69,7 +67,7 @@ public class OriginSelectionScreen extends Screen {
     }
 
     private void column(GuiGraphicsExtractor g, int center, int top, String key) {
-        g.fill(center - COL_W / 2, top + 32, center + COL_W / 2, top + PANEL_H - 24, COLUMN);
+        UiStyle.inset(g, center - COL_W / 2, top + 32, center + COL_W / 2, top + PANEL_H - 24);
         g.centeredText(this.font, Component.translatable("dragonqueen.origin." + key + ".l1"), center, top + 72, WHITE);
         g.centeredText(this.font, Component.translatable("dragonqueen.origin." + key + ".l2"), center, top + 86, SOFT);
         g.centeredText(this.font, Component.translatable("dragonqueen.origin." + key + ".l3"), center, top + 100, SOFT);
