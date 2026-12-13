@@ -143,6 +143,38 @@ public final class ModPackets {
         }
     }
 
+    /** Client -> serveur : touches du cavalier (bits : 1 avant, 2 arrière, 4 gauche, 8 droite, 16 monter, 32 accélérer). */
+    public record MountInputC2S(int bits) implements CustomPacketPayload {
+        public static final Type<MountInputC2S> TYPE = makeType("mount_input");
+        public static final StreamCodec<RegistryFriendlyByteBuf, MountInputC2S> CODEC =
+                StreamCodec.composite(ByteBufCodecs.VAR_INT, MountInputC2S::bits, MountInputC2S::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Serveur -> propriétaire : état du dragon personnel (maxHp = 0 : pas de dragon). */
+    public record DragonStatusS2C(float hp, float maxHp, float stamina, float maxStamina, boolean mounted)
+            implements CustomPacketPayload {
+        public static final Type<DragonStatusS2C> TYPE = makeType("dragon_status");
+        public static final StreamCodec<RegistryFriendlyByteBuf, DragonStatusS2C> CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeFloat(p.hp);
+                    buf.writeFloat(p.maxHp);
+                    buf.writeFloat(p.stamina);
+                    buf.writeFloat(p.maxStamina);
+                    buf.writeBoolean(p.mounted);
+                },
+                buf -> new DragonStatusS2C(buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readBoolean()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     /** Client -> serveur : utiliser un pouvoir (1 = Téléportation). Le serveur valide tout. */
     public record UsePowerC2S(int powerId) implements CustomPacketPayload {
         public static final Type<UsePowerC2S> TYPE = makeType("use_power");

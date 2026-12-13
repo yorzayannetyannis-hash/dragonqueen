@@ -18,13 +18,19 @@ public class SkillsCheck {
     check(Skills.tryBuy(d,"energy_regen")!=null, "Flux draconique exige niveau 3 du joueur");
     d.level=3; check(Skills.tryBuy(d,"energy_regen")==null, "Flux draconique OK au niveau 3 avec prérequis");
     check(Math.abs(Progression.regenPerSecond(d)-3f*1.1f)<1e-4, "régénération +10 % avec 1 niveau");
-    check("Bientôt disponible".equals(Skills.tryBuy(d,"dragon_health")), "compétence sans effet réel refusée");
+    check("Bientôt disponible".equals(Skills.tryBuy(d,"apocalypse")), "compétence sans effet réel refusée");
     check(Skills.tryBuy(d,"inconnue")!=null && Skills.tryBuy(d,null)!=null, "id inconnu / null refusé");
     d.skills.put("energy_pool",5); d.skillPoints=100;
     check(Skills.tryBuy(d,"energy_pool")!=null, "niveau maximal refusé");
     // stade requis
     PlayerData d2=dragon(); d2.skillPoints=99; d2.level=99; d2.stage=1;
     check(Skills.blockReason(1,99,99,d2.skills,Skills.get("aura"))!=null, "bientôt dispo / bloqué");
+    // stade forcé par commande : niveau minimal + points donnés, l'arbre n'est plus verrouillé
+    PlayerData d5=dragon(); d5.skillPoints=0; Progression.forceStage(d5,5);
+    check(d5.level==70 && d5.skillPoints>=70, "evolve 5 donne niveau 70 et des points");
+    check(Skills.tryBuy(d5,"blade_attack")==null, "compétence de stade 4 achetable après evolve 5");
+    PlayerData d6=dragon(); int before=d6.skillPoints; Progression.setLevel(d6,10);
+    check(d6.skillPoints==before+9, "level set donne les points manquants");
     // remboursement
     PlayerData d3=dragon(); d3.skillPoints=10; Skills.tryBuy(d3,"energy_pool"); Skills.tryBuy(d3,"energy_pool"); Skills.tryBuy(d3,"energy_pool");
     check(d3.skillPoints==4 && Skills.spentPoints(d3)==6, "3 niveaux = 1+2+3 = 6 points dépensés");
@@ -42,7 +48,7 @@ public class SkillsCheck {
     check(nul.skills!=null, "skills null -> map vide");
     check(Skills.all().size()==30, "30 compétences définies (6 branches)");
     long impl=Skills.all().stream().filter(Skills.Skill::implemented).count();
-    check(impl==23, "23 compétences ont un effet réel pour l'instant");
+    check(impl==28, "28 compétences ont un effet réel pour l'instant");
     System.out.println("TOUS LES TESTS OK");
   }
 }

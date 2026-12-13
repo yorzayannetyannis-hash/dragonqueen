@@ -90,11 +90,11 @@ public final class Skills {
         add(Branch.BLADE, "blade_ultimate", "Ultime de la lame", "Libère l'ultime de la lame.", "Débloque l'attaque ultime", 1, 5, 5, 70, "blade_cooldown", 3, true);
 
         // --- Dragon personnel ---
-        add(Branch.DRAGON, "dragon_health", "Santé du dragon", "Dragon plus résistant.", "+10 % de santé par niveau", 5, 1, 3, 25, null, 0, false);
-        add(Branch.DRAGON, "dragon_damage", "Dégâts du dragon", "Dragon plus puissant.", "+10 % de dégâts par niveau", 5, 1, 3, 28, "dragon_health", 1, false);
-        add(Branch.DRAGON, "dragon_speed", "Vitesse du dragon", "Dragon plus rapide.", "+8 % de vitesse par niveau", 5, 1, 3, 30, "dragon_health", 1, false);
-        add(Branch.DRAGON, "dragon_stamina", "Endurance du dragon", "Sprint plus long.", "+10 % d'endurance par niveau", 5, 1, 4, 40, "dragon_speed", 1, false);
-        add(Branch.DRAGON, "dragon_ai", "Intelligence du dragon", "Dragon plus réactif.", "Améliore l'IA du dragon", 3, 2, 4, 45, "dragon_damage", 1, false);
+        add(Branch.DRAGON, "dragon_health", "Santé du dragon", "Dragon plus résistant.", "+10 % de santé par niveau", 5, 1, 3, 25, null, 0, true);
+        add(Branch.DRAGON, "dragon_damage", "Dégâts du dragon", "Dragon plus puissant.", "+10 % de dégâts par niveau", 5, 1, 3, 28, "dragon_health", 1, true);
+        add(Branch.DRAGON, "dragon_speed", "Vitesse du dragon", "Dragon plus rapide.", "+8 % de vitesse par niveau", 5, 1, 3, 30, "dragon_health", 1, true);
+        add(Branch.DRAGON, "dragon_stamina", "Endurance du dragon", "Sprint plus long.", "+10 % d'endurance par niveau", 5, 1, 4, 40, "dragon_speed", 1, true);
+        add(Branch.DRAGON, "dragon_ai", "Intelligence du dragon", "Dragon plus réactif.", "Améliore l'IA du dragon", 3, 2, 4, 45, "dragon_damage", 1, true);
     }
 
     public static Skill get(String id) {

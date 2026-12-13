@@ -113,14 +113,31 @@ public final class Progression {
     public static boolean forceStage(PlayerData d, int stage) {
         if (!d.isDragon() || stage < 1 || stage > MAX_STAGE) return false;
         d.stage = stage;
+        // Un stade forcé donne aussi le niveau minimal et les points correspondants
+        // (sinon l'arbre reste verrouillé : niveau trop bas, 0 point).
+        if (d.level < STAGE_MIN_LEVEL[stage]) d.level = STAGE_MIN_LEVEL[stage];
+        grantMissingPoints(d);
         d.energy = maxEnergy(d);
         return true;
+    }
+
+    /** Points qu'un Dragon de ce niveau et de ce stade devrait avoir gagnés au total. */
+    public static int expectedTotalPoints(PlayerData d) {
+        return STARTER_SKILL_POINTS + (d.level - 1) + 2 * (d.stage - 1);
+    }
+
+    /** Complète les points manquants (stade/niveau forcés par commande ou anciennes sauvegardes). */
+    public static void grantMissingPoints(PlayerData d) {
+        if (!d.isDragon()) return;
+        int missing = expectedTotalPoints(d) - Skills.spentPoints(d) - d.skillPoints;
+        if (missing > 0) d.skillPoints += missing;
     }
 
     public static boolean setLevel(PlayerData d, int level) {
         if (!d.isDragon()) return false;
         d.level = Math.max(1, Math.min(MAX_LEVEL, level));
         d.xp = 0;
+        grantMissingPoints(d);
         return true;
     }
 

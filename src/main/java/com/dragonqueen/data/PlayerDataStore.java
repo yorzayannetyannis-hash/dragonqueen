@@ -147,6 +147,10 @@ public class PlayerDataStore {
             d.skillPoints = com.dragonqueen.progression.Progression.STARTER_SKILL_POINTS;
         }
         com.dragonqueen.progression.Progression.sanitize(d);
+        // v5 -> v6 : Dragons dont le stade/niveau avait été forcé sans points -> on complète une fois.
+        if (d.schemaVersion < 6 && d.isDragon()) {
+            com.dragonqueen.progression.Progression.grantMissingPoints(d);
+        }
         d.schemaVersion = PlayerData.SCHEMA_VERSION;
         return d;
     }

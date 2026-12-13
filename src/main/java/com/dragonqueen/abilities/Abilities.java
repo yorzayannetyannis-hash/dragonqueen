@@ -28,6 +28,13 @@ public final class Abilities {
 
     /** Rend true si le pouvoir a été géré (même refusé) ; false si l'id n'est pas un pouvoir offensif. */
     public static boolean use(ServerPlayer p, PlayerData d, int powerId) {
+        if (powerId == 14) {
+            if (d.isDragon() && com.dragonqueen.dragon.DragonMount.toggle(p, d, false)) {
+                notifyUse(p, 14, 3000);
+                DragonQueenMod.syncProgress(p);
+            }
+            return true;
+        }
         if (powerId >= 10 && powerId <= 13) return BladeAbilities.use(p, d, powerId);
         if (powerId < 3 || powerId > 9) return false;
         PowerInfo.Power pw = PowerInfo.get(powerId);

@@ -22,9 +22,8 @@ public final class DragonHud {
         boolean ready = unlocked && ClientProgressState.energy >= pw.cost();
         UiStyle.panel(g, slotX, slotY, slotX + 24, slotY + 24);
         int c = ready ? accent : UiStyle.GREY;
-        UiStyle.diamond(g, slotX + 12, slotY + 11, 6, ready ? UiStyle.PURPLE_DIM : 0xFF2A2433);
-        UiStyle.diamond(g, slotX + 12, slotY + 11, 4, c);
-        UiStyle.diamond(g, slotX + 12, slotY + 11, 2, ready ? UiStyle.WHITE : UiStyle.GREY);
+        // Illustration du pouvoir (grisée si le stade ou l'énergie manque).
+        PowerIcons.draw(g, pw.id(), slotX + 4, slotY + 4, 1, !ready);
         long cd = ClientCooldownState.remaining(pw.id());
         if (cd > 0) {
             // Recharge : voile sombre qui descend, secondes restantes au centre.
@@ -52,6 +51,20 @@ public final class DragonHud {
         for (int i = 0; i < powers.length; i++) {
             int col = i / rows, row = i % rows;
             powerSlot(g, mc, powers[i], sw - 34 - col * 30, top + row * 37, accents[i % accents.length]);
+        }
+
+        if (ClientDragonState.maxHp > 0f) {
+            // Dragon personnel : vie et endurance sous le panneau principal
+            int dx = 12, dy = 104, dw = 150;
+            UiStyle.panel(g, dx - 8, dy - 8, dx + dw + 8, dy + 44);
+            g.text(mc.font, Component.literal(ClientDragonState.mounted ? "Dragon (en selle)" : "Dragon"),
+                    dx, dy - 2, UiStyle.WHITE, true);
+            UiStyle.bar(g, dx, dy + 11, dw, 6, ClientDragonState.hp / Math.max(1f, ClientDragonState.maxHp),
+                    UiStyle.RED_DARK, UiStyle.RED_LIGHT);
+            UiStyle.bar(g, dx, dy + 24, dw, 6, ClientDragonState.stamina / Math.max(1f, ClientDragonState.maxStamina),
+                    0xFF5B1FA8, UiStyle.PURPLE_LIGHT);
+            g.text(mc.font, Component.literal("Vie " + Math.round(ClientDragonState.hp) + "   Endurance "
+                    + Math.round(ClientDragonState.stamina)), dx, dy + 33, UiStyle.SOFT, true);
         }
 
         int x = 12, y = 12, w = 150;

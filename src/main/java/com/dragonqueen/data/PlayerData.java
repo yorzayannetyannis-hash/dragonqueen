@@ -7,7 +7,7 @@ package com.dragonqueen.data;
  * prennent la valeur par défaut ci-dessous.
  */
 public class PlayerData {
-    public static final int SCHEMA_VERSION = 5;
+    public static final int SCHEMA_VERSION = 6;
 
     public int schemaVersion = SCHEMA_VERSION;
     /** Id numérique de l'origine (voir Origin). */

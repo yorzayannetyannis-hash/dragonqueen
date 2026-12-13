@@ -91,6 +91,22 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
                     .texOffs(11, 56)
                     .addBox(4.0f, -4.5f, -0.5f, 3.0f, 1.0f, 1.0f)
                     .addBox(-7.0f, -4.5f, -0.5f, 3.0f, 1.0f, 1.0f)
+                    // Cheveux : frange épaisse, mèches latérales et longues mèches qui encadrent le visage.
+                    .texOffs(22, 50)
+                    .addBox(-4.8f, -9.0f, -4.9f, 9.6f, 2.6f, 1.5f)
+                    .addBox(-5.4f, -8.6f, -4.6f, 1.7f, 8.0f, 2.2f)
+                    .addBox(3.7f, -8.6f, -4.6f, 1.7f, 8.0f, 2.2f)
+                    .addBox(-5.6f, -6.5f, -2.2f, 1.6f, 13.0f, 3.6f)
+                    .addBox(4.0f, -6.5f, -2.2f, 1.6f, 13.0f, 3.6f)
+                    .addBox(-5.0f, -8.0f, 3.6f, 10.0f, 11.0f, 1.8f)
+                    // Cercle d'armure noir et cornes recourbées vers l'arrière.
+                    .texOffs(0, 64)
+                    .addBox(-5.1f, -9.3f, -5.1f, 10.2f, 1.4f, 10.2f)
+                    .texOffs(0, 0)
+                    .addBox(2.6f, -11.0f, 1.0f, 1.5f, 1.5f, 5.0f)
+                    .addBox(2.8f, -10.0f, 5.5f, 1.2f, 1.2f, 4.0f)
+                    .addBox(-4.1f, -11.0f, 1.0f, 1.5f, 1.5f, 5.0f)
+                    .addBox(-4.0f, -10.0f, 5.5f, 1.2f, 1.2f, 4.0f)
 ;
         }
         root.addOrReplaceChild("head", headCubes, PartPose.ZERO);
@@ -104,64 +120,205 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
         }
 
         if (stage >= 3) {
-            int span = stage >= 5 ? 20 : (stage >= 4 ? 16 : 9);
-            int h = stage >= 5 ? 18 : (stage >= 4 ? 14 : 8);
-            root.addOrReplaceChild("wing_r", CubeListBuilder.create().texOffs(0, 16)
-                    .addBox(0.0f, -2.0f, 0.0f, span, h, 1.0f), PartPose.offset(1.5f, 1.0f, 2.5f));
-            root.addOrReplaceChild("wing_l", CubeListBuilder.create().texOffs(0, 16).mirror()
-                    .addBox(-span, -2.0f, 0.0f, span, h, 1.0f), PartPose.offset(-1.5f, 1.0f, 2.5f));
+            wing(root, "wing_r", 1, stage);
+            wing(root, "wing_l", -1, stage);
         }
 
         if (stage >= 5) {
             // Corps complet : recouvre le skin de base (tronc, bras, jambes), animé par la marche.
             CubeDeformation def = new CubeDeformation(0.6f);
-            root.addOrReplaceChild("torso", CubeListBuilder.create().texOffs(64, 16)
+            PartDefinition torso = root.addOrReplaceChild("torso", CubeListBuilder.create().texOffs(64, 16)
                     .addBox(-4.0f, 0.0f, -2.0f, 8.0f, 12.0f, 4.0f, def), PartPose.ZERO);
-            root.addOrReplaceChild("arm_r", CubeListBuilder.create().texOffs(96, 16)
+            PartDefinition armRDef = root.addOrReplaceChild("arm_r", CubeListBuilder.create().texOffs(96, 16)
                     .addBox(-3.0f, -2.0f, -2.0f, 4.0f, 12.0f, 4.0f, def), PartPose.offset(-5.0f, 2.0f, 0.0f));
-            root.addOrReplaceChild("arm_l", CubeListBuilder.create().texOffs(96, 32)
+            PartDefinition armLDef = root.addOrReplaceChild("arm_l", CubeListBuilder.create().texOffs(96, 32)
                     .addBox(-1.0f, -2.0f, -2.0f, 4.0f, 12.0f, 4.0f, def), PartPose.offset(5.0f, 2.0f, 0.0f));
-            root.addOrReplaceChild("leg_r", CubeListBuilder.create().texOffs(64, 32)
+            PartDefinition legRDef = root.addOrReplaceChild("leg_r", CubeListBuilder.create().texOffs(64, 32)
                     .addBox(-2.0f, 0.0f, -2.0f, 4.0f, 12.0f, 4.0f, def), PartPose.offset(-1.9f, 12.0f, 0.0f));
-            root.addOrReplaceChild("leg_l", CubeListBuilder.create().texOffs(80, 32)
+            PartDefinition legLDef = root.addOrReplaceChild("leg_l", CubeListBuilder.create().texOffs(80, 32)
                     .addBox(-2.0f, 0.0f, -2.0f, 4.0f, 12.0f, 4.0f, def), PartPose.offset(1.9f, 12.0f, 0.0f));
+            // Volume : armure détaillée accrochée au tronc, aux bras et aux jambes.
+            torsoArmor(torso);
+            pauldron(torso, -1);
+            pauldron(torso, 1);
+            gauntlet(armRDef, -1.0f);
+            gauntlet(armLDef, 1.0f);
+            boot(legRDef);
+            boot(legLDef);
+            backSword(torso);
         }
 
         if (stage >= 5) {
             root.addOrReplaceChild("cape", CubeListBuilder.create().texOffs(0, 36)
                     .addBox(-5.0f, 0.0f, 0.0f, 10.0f, 18.0f, 1.0f), PartPose.offset(0.0f, 0.5f, 2.3f));
-            // Armure de la Reine : épaulières, plastron, ceinture dorée, jupe d'armure.
-            root.addOrReplaceChild("armor", CubeListBuilder.create().texOffs(22, 36)
-                    .addBox(4.0f, -2.8f, -3.0f, 5.0f, 3.0f, 6.0f)
-                    .addBox(-9.0f, -2.8f, -3.0f, 5.0f, 3.0f, 6.0f)
-                    .addBox(-4.5f, 0.5f, -2.9f, 9.0f, 6.0f, 1.0f)
-                    .addBox(-5.0f, 11.0f, -3.0f, 10.0f, 7.0f, 6.0f)
-                    .texOffs(32, 0)
-                    .addBox(-4.5f, 10.0f, -2.6f, 9.0f, 1.0f, 5.2f)
-                    .texOffs(22, 36)
-                    // Pointes d'épaulières.
-                    .addBox(5.0f, -5.5f, -0.5f, 1.0f, 3.0f, 1.0f)
-                    .addBox(7.0f, -5.0f, -2.0f, 1.0f, 2.0f, 1.0f)
-                    .addBox(7.0f, -5.0f, 1.0f, 1.0f, 2.0f, 1.0f)
-                    .addBox(-6.0f, -5.5f, -0.5f, 1.0f, 3.0f, 1.0f)
-                    .addBox(-8.0f, -5.0f, -2.0f, 1.0f, 2.0f, 1.0f)
-                    .addBox(-8.0f, -5.0f, 1.0f, 1.0f, 2.0f, 1.0f)
-                    // Pétales de jupe violets.
-                    .texOffs(42, 50)
-                    .addBox(-5.0f, 12.0f, -3.5f, 3.0f, 8.0f, 1.0f)
-                    .addBox(-1.5f, 12.0f, -3.5f, 3.0f, 9.0f, 1.0f)
-                    .addBox(2.0f, 12.0f, -3.5f, 3.0f, 8.0f, 1.0f)
-                    .addBox(-5.5f, 12.0f, -1.5f, 1.0f, 7.0f, 3.0f)
-                    .addBox(4.5f, 12.0f, -1.5f, 1.0f, 7.0f, 3.0f)
-                    .texOffs(32, 0)
-                    .addBox(-0.7f, 2.5f, -3.1f, 1.4f, 1.4f, 0.4f)
-                    .addBox(4.5f, -3.6f, -0.5f, 1.0f, 1.0f, 1.0f)
-                    .addBox(-5.5f, -3.6f, -0.5f, 1.0f, 1.0f, 1.0f), PartPose.ZERO);
             // Longs cheveux, séparés de la tête pour onduler seuls.
             root.addOrReplaceChild("hair", CubeListBuilder.create().texOffs(22, 50)
                     .addBox(-4.5f, 0.0f, 0.0f, 9.0f, 12.0f, 1.0f), PartPose.offset(0.0f, -7.0f, 4.0f));
         }
-        return LayerDefinition.create(mesh, 128, 128);
+        return LayerDefinition.create(mesh, 128, 192);
+    }
+
+    // ------------------------------------------------------------------ armure du stade 5
+
+    /** Position x d'une boîte du côté `side` (+1 gauche, -1 droite) : lo = distance au centre, w = largeur. */
+    private static float bx(int side, float lo, float w) {
+        return side > 0 ? lo : -(lo + w);
+    }
+
+    /** Aile : bandes de membrane en escalier (silhouette de chauve-souris), os principal, doigts et griffe. */
+    private static void wing(PartDefinition root, String name, int side, int stage) {
+        int span = stage >= 5 ? 26 : (stage >= 4 ? 19 : 10);
+        int h = stage >= 5 ? 24 : (stage >= 4 ? 16 : 9);
+        float h1 = h * 0.30f, h2 = h * 0.35f, h3 = h * 0.35f;
+        CubeListBuilder b = CubeListBuilder.create().texOffs(0, 16)
+                .addBox(bx(side, 0.0f, span), -2.0f, 0.0f, span, h1, 1.0f)
+                .addBox(bx(side, 0.0f, span * 0.78f), -2.0f + h1, 0.0f, span * 0.78f, h2, 1.0f)
+                .addBox(bx(side, 0.0f, span * 0.50f), -2.0f + h1 + h2, 0.0f, span * 0.50f, h3, 1.0f);
+        if (stage >= 4) {
+            // Os principal épais le long du bord supérieur + griffe au bout.
+            b.texOffs(64, 96)
+                    .addBox(bx(side, 0.0f, span + 2.0f), -2.8f, -0.8f, span + 2.0f, 2.2f, 2.6f)
+                    .addBox(bx(side, span + 1.0f, 3.0f), -3.6f, -0.4f, 3.0f, 1.6f, 1.8f);
+        }
+        PartDefinition wing = root.addOrReplaceChild(name, b,
+                PartPose.offset(side * 1.5f, 1.0f, 2.5f));
+        if (stage >= 5) {
+            // Doigts : longs os qui s'écartent en éventail sous l'os principal.
+            float[] len = {span * 0.92f, span * 0.80f, span * 0.62f};
+            float[] ang = {0.30f, 0.62f, 0.95f};
+            for (int i = 0; i < 3; i++) {
+                wing.addOrReplaceChild(name + "_f" + i, CubeListBuilder.create().texOffs(64, 96)
+                                .addBox(bx(side, 0.0f, len[i]), -0.6f, -0.4f, len[i], 1.3f, 1.8f)
+                                .addBox(bx(side, len[i] - 0.5f, 2.2f), -0.3f, -0.2f, 2.2f, 0.9f, 1.4f),
+                        PartPose.offsetAndRotation(side * 2.0f, -1.0f, 0.0f, 0.0f, 0.0f, side * ang[i]));
+            }
+        }
+    }
+
+    /** Cuirasse, bretelles croisées, col à pointes, ceinture dorée, jupe de plaques et pans de tissu violet. */
+    private static void torsoArmor(PartDefinition torso) {
+        torso.addOrReplaceChild("cuirass", CubeListBuilder.create().texOffs(0, 64)
+                .addBox(-4.4f, 0.2f, -3.0f, 8.8f, 3.4f, 1.0f)
+                .addBox(-4.1f, 3.6f, -2.9f, 8.2f, 4.0f, 0.8f)
+                .addBox(-4.6f, -1.6f, -2.8f, 9.2f, 1.8f, 5.6f)
+                .addBox(-4.6f, -3.2f, 2.0f, 2.0f, 3.0f, 1.2f)
+                .addBox(2.6f, -3.2f, 2.0f, 2.0f, 3.0f, 1.2f), PartPose.ZERO);
+        for (int i = 0; i < 2; i++) {
+            float sign = i == 0 ? 1 : -1;
+            torso.addOrReplaceChild("strap" + i, CubeListBuilder.create().texOffs(0, 64)
+                    .addBox(-0.9f, -5.0f, -0.5f, 1.8f, 10.0f, 1.2f),
+                    PartPose.offsetAndRotation(0.0f, 5.6f, -3.1f, 0.0f, 0.0f, sign * 0.85f));
+        }
+        torso.addOrReplaceChild("core", CubeListBuilder.create().texOffs(96, 128)
+                .addBox(-1.1f, 3.4f, -3.9f, 2.2f, 2.6f, 1.2f), PartPose.ZERO);
+        torso.addOrReplaceChild("belt", CubeListBuilder.create().texOffs(64, 128)
+                .addBox(-4.4f, 9.6f, -2.6f, 8.8f, 1.5f, 5.2f, new CubeDeformation(0.7f)), PartPose.ZERO);
+        // Jupe : plaques pointues devant, derrière et sur les côtés, pans de tissu violet au centre.
+        float[] xs = {-3.2f, 0.0f, 3.2f};
+        for (int i = 0; i < 3; i++) {
+            float len = i == 1 ? 12.0f : 10.0f;
+            torso.addOrReplaceChild("tf" + i, CubeListBuilder.create().texOffs(0, 64)
+                    .addBox(-1.5f, 0.0f, -0.5f, 3.0f, len, 1.0f)
+                    .addBox(-0.9f, len, -0.5f, 1.8f, 4.0f, 1.0f),
+                    PartPose.offsetAndRotation(xs[i], 11.0f, -3.4f, -0.22f, 0.0f, 0.0f));
+            torso.addOrReplaceChild("tb" + i, CubeListBuilder.create().texOffs(0, 64)
+                    .addBox(-1.5f, 0.0f, -0.5f, 3.0f, len + 2.0f, 1.0f)
+                    .addBox(-0.9f, len + 2.0f, -0.5f, 1.8f, 4.0f, 1.0f),
+                    PartPose.offsetAndRotation(xs[i], 11.0f, 3.4f, 0.22f, 0.0f, 0.0f));
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            torso.addOrReplaceChild("ts" + side, CubeListBuilder.create().texOffs(0, 64)
+                    .addBox(-0.5f, 0.0f, -2.4f, 1.0f, 11.0f, 4.8f)
+                    .addBox(-0.5f, 11.0f, -1.2f, 1.0f, 4.0f, 2.4f),
+                    PartPose.offsetAndRotation(side * 4.9f, 11.0f, 0.0f, 0.0f, 0.0f, side * -0.20f));
+            // Pans de tissu violet qui flottent de chaque côté.
+            torso.addOrReplaceChild("cl" + side, CubeListBuilder.create().texOffs(64, 64)
+                    .addBox(-2.2f, 0.0f, -0.4f, 4.4f, 19.0f, 0.8f),
+                    PartPose.offsetAndRotation(side * 2.6f, 11.0f, -3.9f, -0.12f, 0.0f, side * -0.10f));
+            torso.addOrReplaceChild("cb" + side, CubeListBuilder.create().texOffs(64, 64)
+                    .addBox(-2.6f, 0.0f, -0.4f, 5.2f, 21.0f, 0.8f),
+                    PartPose.offsetAndRotation(side * 2.2f, 11.0f, 3.9f, 0.14f, 0.0f, side * -0.08f));
+        }
+    }
+
+    /** Épaulière à trois étages + pointes (haut, avant, arrière). side : +1 gauche, -1 droite. */
+    private static void pauldron(PartDefinition torso, int side) {
+        String n = "pauld" + side;
+        torso.addOrReplaceChild(n, CubeListBuilder.create().texOffs(0, 64)
+                .addBox(bx(side, 3.6f, 6.2f), -3.6f, -3.9f, 6.2f, 2.6f, 7.8f)
+                .addBox(bx(side, 4.4f, 5.0f), -5.6f, -3.2f, 5.0f, 2.2f, 6.4f)
+                .addBox(bx(side, 5.2f, 3.8f), -7.2f, -2.5f, 3.8f, 1.8f, 5.0f), PartPose.ZERO);
+        torso.addOrReplaceChild(n + "u", CubeListBuilder.create().texOffs(64, 96)
+                .addBox(-0.9f, -10.0f, -0.9f, 1.8f, 10.0f, 1.8f),
+                PartPose.offsetAndRotation(side * 7.0f, -6.0f, 0.0f, 0.0f, 0.0f, side * 0.28f));
+        torso.addOrReplaceChild(n + "f", CubeListBuilder.create().texOffs(64, 96)
+                .addBox(-0.7f, -7.0f, -0.7f, 1.4f, 7.0f, 1.4f),
+                PartPose.offsetAndRotation(side * 7.2f, -3.4f, -4.0f, -0.65f, 0.0f, side * 0.30f));
+        torso.addOrReplaceChild(n + "b", CubeListBuilder.create().texOffs(64, 96)
+                .addBox(-0.7f, -7.0f, -0.7f, 1.4f, 7.0f, 1.4f),
+                PartPose.offsetAndRotation(side * 7.2f, -3.4f, 4.0f, 0.65f, 0.0f, side * 0.30f));
+        torso.addOrReplaceChild(n + "s", CubeListBuilder.create().texOffs(64, 96)
+                .addBox(-0.7f, -5.0f, -0.7f, 1.4f, 5.0f, 1.4f),
+                PartPose.offsetAndRotation(side * 10.0f, -2.8f, 0.0f, 0.0f, 0.0f, side * 1.0f));
+    }
+
+    /** Gantelet : manchon de plaques, bague, trois pointes dans le dos de l'avant-bras et griffes aux doigts. */
+    private static void gauntlet(PartDefinition arm, float cx) {
+        arm.addOrReplaceChild("gaunt", CubeListBuilder.create().texOffs(0, 64)
+                .addBox(cx - 2.0f, 4.5f, -2.0f, 4.0f, 5.5f, 4.0f, new CubeDeformation(1.25f))
+                .addBox(cx - 2.0f, 3.2f, -2.0f, 4.0f, 1.4f, 4.0f, new CubeDeformation(1.7f))
+                .addBox(cx - 2.0f, -2.0f, -2.0f, 4.0f, 2.2f, 4.0f, new CubeDeformation(1.1f)), PartPose.ZERO);
+        for (int i = 0; i < 3; i++) {
+            arm.addOrReplaceChild("gs" + i, CubeListBuilder.create().texOffs(64, 96)
+                    .addBox(-0.6f, 0.0f, -0.6f, 1.2f, 7.0f - i, 1.2f),
+                    PartPose.offsetAndRotation(cx + (i - 1) * 1.5f, 4.8f + i * 1.3f, 3.5f, 0.8f, 0.0f, 0.0f));
+        }
+        for (int i = 0; i < 3; i++) {
+            arm.addOrReplaceChild("gc" + i, CubeListBuilder.create().texOffs(64, 96)
+                    .addBox(-0.4f, 0.0f, -0.4f, 0.8f, 3.2f, 0.8f),
+                    PartPose.offsetAndRotation(cx + (i - 1) * 1.3f, 10.8f, -2.9f, -0.5f, 0.0f, 0.0f));
+        }
+    }
+
+    /** Botte haute : cuissarde sombre, grande jambière, semelle, pointe de pied, pointe de genou et de talon. */
+    private static void boot(PartDefinition leg) {
+        leg.addOrReplaceChild("boot", CubeListBuilder.create().texOffs(64, 32)
+                .addBox(-2.0f, 0.0f, -2.0f, 4.0f, 5.5f, 4.0f, new CubeDeformation(1.0f))
+                .texOffs(0, 64)
+                .addBox(-2.0f, 5.0f, -2.0f, 4.0f, 7.0f, 4.0f, new CubeDeformation(1.25f))
+                .addBox(-2.0f, 10.6f, -2.0f, 4.0f, 1.4f, 4.0f, new CubeDeformation(1.7f))
+                .addBox(-1.8f, 10.2f, -5.6f, 3.6f, 1.8f, 3.2f), PartPose.ZERO);
+        leg.addOrReplaceChild("knee", CubeListBuilder.create().texOffs(64, 96)
+                .addBox(-0.8f, -0.8f, -3.0f, 1.6f, 1.6f, 4.2f),
+                PartPose.offsetAndRotation(0.0f, 5.2f, -3.2f, 0.35f, 0.0f, 0.0f));
+        leg.addOrReplaceChild("heel", CubeListBuilder.create().texOffs(64, 96)
+                .addBox(-0.6f, 0.0f, -0.6f, 1.2f, 4.0f, 1.2f),
+                PartPose.offsetAndRotation(0.0f, 10.0f, 3.2f, 0.7f, 0.0f, 0.0f));
+        leg.addOrReplaceChild("fin", CubeListBuilder.create().texOffs(64, 96)
+                .addBox(-0.5f, 0.0f, -1.0f, 1.0f, 5.0f, 2.0f),
+                PartPose.offsetAndRotation(3.2f, 6.0f, 0.0f, 0.0f, 0.0f, -0.25f));
+        leg.addOrReplaceChild("fin2", CubeListBuilder.create().texOffs(64, 96)
+                .addBox(-0.5f, 0.0f, -1.0f, 1.0f, 5.0f, 2.0f),
+                PartPose.offsetAndRotation(-3.2f, 6.0f, 0.0f, 0.0f, 0.0f, 0.25f));
+    }
+
+    /** Immense épée noire de la Reine, portée en diagonale dans le dos (comme sur les références). */
+    private static void backSword(PartDefinition torso) {
+        torso.addOrReplaceChild("backsword", CubeListBuilder.create().texOffs(0, 128)
+                .addBox(-1.7f, -8.0f, -0.6f, 3.4f, 18.0f, 1.2f)
+                .addBox(-1.4f, 10.0f, -0.6f, 2.8f, 14.0f, 1.2f)
+                .addBox(-0.8f, 24.0f, -0.5f, 1.6f, 6.0f, 1.0f)
+                .addBox(-0.6f, 30.0f, -0.4f, 1.2f, 3.0f, 0.8f)
+                .texOffs(64, 128)
+                .addBox(-4.4f, -9.8f, -1.3f, 8.8f, 1.8f, 2.6f)
+                .addBox(-6.0f, -12.0f, -0.9f, 2.0f, 3.2f, 1.8f)
+                .addBox(4.0f, -12.0f, -0.9f, 2.0f, 3.2f, 1.8f)
+                .addBox(-1.4f, -20.0f, -1.4f, 2.8f, 2.4f, 2.8f)
+                .texOffs(64, 96)
+                .addBox(-0.8f, -18.0f, -0.8f, 1.6f, 8.2f, 1.6f)
+                .texOffs(96, 128)
+                .addBox(-0.7f, -9.6f, 1.2f, 1.4f, 1.4f, 0.5f),
+                PartPose.offsetAndRotation(1.0f, 3.0f, 4.6f, 0.0f, 0.0f, 0.62f));
     }
 
     @Override
@@ -225,6 +382,12 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
                     wingR.yRot += 0.6f * k;
                     wingL.yRot -= 0.6f * k;
                 }
+            }
+            case 14 -> {                 // invocation : bras levés, paumes vers le ciel
+                armR.xRot = -2.2f * k;
+                armL.xRot = -2.2f * k;
+                armR.zRot = 0.9f * k;
+                armL.zRot = -0.9f * k;
             }
             case 8 -> {                  // aura : bras levés
                 armR.xRot = -2.7f * k;

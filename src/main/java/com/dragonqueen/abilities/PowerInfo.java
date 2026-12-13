@@ -19,6 +19,7 @@ public final class PowerInfo {
             new Power(10, "M", "Lame chargée (maintenir)", 45f, 4, 6000),
             new Power(12, "U", "Ultime de la lame", 100f, 5, 40000),
             new Power(13, "L", "Dégainer / ranger la lame", 0f, 4, 1000),
+            new Power(14, "J", "Dragon personnel", 30f, 3, 3000),
     };
 
     public static Power get(int id) {

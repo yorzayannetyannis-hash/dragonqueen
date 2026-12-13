@@ -48,10 +48,13 @@ public class DragonQueenMod implements ModInitializer {
     @Override
     public void onInitialize() {
         com.dragonqueen.item.ModItems.register();
+        com.dragonqueen.dragon.ModEntities.register();
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.OpenSelectionS2C.TYPE, ModPackets.OpenSelectionS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncOriginS2C.TYPE, ModPackets.SyncOriginS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncProgressS2C.TYPE, ModPackets.SyncProgressS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncSkillsS2C.TYPE, ModPackets.SyncSkillsS2C.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ModPackets.DragonStatusS2C.TYPE, ModPackets.DragonStatusS2C.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ModPackets.MountInputC2S.TYPE, ModPackets.MountInputC2S.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.CooldownS2C.TYPE, ModPackets.CooldownS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.CastS2C.TYPE, ModPackets.CastS2C.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ModPackets.SyncStagesS2C.TYPE, ModPackets.SyncStagesS2C.CODEC);
@@ -65,6 +68,20 @@ public class DragonQueenMod implements ModInitializer {
 
         ServerPlayNetworking.registerGlobalReceiver(ModPackets.BuySkillC2S.TYPE, (payload, context) ->
                 handleBuy(context.player(), payload.id()));
+        ServerPlayNetworking.registerGlobalReceiver(ModPackets.MountInputC2S.TYPE, (payload, context) ->
+                com.dragonqueen.dragon.DragonMount.setInput(context.player().getUUID(), payload.bits()));
+        // Clic droit sur son dragon : monter en selle (propriétaire uniquement).
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            if (entity instanceof com.dragonqueen.dragon.PersonalDragon dragon && player instanceof ServerPlayer sp) {
+                if (dragon.ownerId() != null && dragon.ownerId().equals(sp.getUUID())) {
+                    sp.startRiding(dragon);
+                    return net.minecraft.world.InteractionResult.SUCCESS;
+                }
+                sp.sendSystemMessage(Component.literal("§cCe dragon ne te reconnaît pas."));
+                return net.minecraft.world.InteractionResult.FAIL;
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+        });
         ServerPlayNetworking.registerGlobalReceiver(ModPackets.UsePowerC2S.TYPE, (payload, context) ->
                 handlePower(context.player(), payload.powerId()));
         ServerPlayNetworking.registerGlobalReceiver(ModPackets.ResetSkillsC2S.TYPE, (payload, context) ->
@@ -89,6 +106,7 @@ public class DragonQueenMod implements ModInitializer {
                 for (ServerPlayer fp : server.getPlayerList().getPlayers()) {
                     com.dragonqueen.flight.Flight.tick(fp, store.get(fp.getUUID()));
                     com.dragonqueen.abilities.Abilities.tickCharging(fp);
+                    com.dragonqueen.dragon.DragonMount.tick(fp);
                 }
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                     PlayerData d = store.get(p.getUUID());
@@ -137,6 +155,7 @@ public class DragonQueenMod implements ModInitializer {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             com.dragonqueen.infection.Infection.onDisconnect(handler.getPlayer().getUUID());
             com.dragonqueen.flight.Flight.onDisconnect(handler.getPlayer().getUUID());
+            com.dragonqueen.dragon.DragonMount.onDisconnect(handler.getPlayer());
             com.dragonqueen.abilities.Abilities.onDisconnect(handler.getPlayer().getUUID());
             if (store != null) store.saveAndUnload(handler.getPlayer().getUUID());
         });

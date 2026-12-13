@@ -23,5 +23,7 @@
   "key.dragonqueen.power_9": "Blade wave",
   "key.dragonqueen.power_10": "Charged blade",
   "key.dragonqueen.power_12": "Blade ultimate",
-  "key.dragonqueen.power_13": "Draw / sheathe blade"
+  "key.dragonqueen.power_13": "Draw / sheathe blade",
+  "key.dragonqueen.power_14": "Personal dragon",
+  "entity.dragonqueen.personal_dragon": "Personal dragon"
 }

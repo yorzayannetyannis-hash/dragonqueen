@@ -22,6 +22,11 @@ import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegist
 import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 
+import com.dragonqueen.client.render.PersonalDragonModel;
+import com.dragonqueen.client.render.PersonalDragonRenderer;
+import com.dragonqueen.dragon.ModEntities;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+
 import java.util.HashMap;
 
 public class DragonQueenClient implements ClientModInitializer {
@@ -69,6 +74,34 @@ public class DragonQueenClient implements ClientModInitializer {
             }
         });
 
+        // Dragon personnel : modèle, rendu et état affiché au HUD.
+        ModelLayerRegistry.registerModelLayer(PersonalDragonModel.LAYER, PersonalDragonModel::createLayer);
+        EntityRenderers.register(ModEntities.PERSONAL_DRAGON, PersonalDragonRenderer::new);
+        ClientPlayNetworking.registerGlobalReceiver(ModPackets.DragonStatusS2C.TYPE, (payload, context) -> {
+            ClientDragonState.hp = payload.hp();
+            ClientDragonState.maxHp = payload.maxHp();
+            ClientDragonState.stamina = payload.stamina();
+            ClientDragonState.maxStamina = payload.maxStamina();
+            ClientDragonState.mounted = payload.mounted();
+        });
+        // Touches du cavalier envoyées au serveur pendant qu'on est en selle (avant/arrière/côtés, Espace, Ctrl).
+        final int[] lastBits = {0};
+        final int[] sendTick = {0};
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player == null || client.player.getVehicle() == null || ClientOriginState.get() != Origin.DRAGON) {
+                lastBits[0] = 0;
+                return;
+            }
+            var o = client.options;
+            int bits = (o.keyUp.isDown() ? 1 : 0) | (o.keyDown.isDown() ? 2 : 0) | (o.keyLeft.isDown() ? 4 : 0)
+                    | (o.keyRight.isDown() ? 8 : 0) | (o.keyJump.isDown() ? 16 : 0) | (o.keySprint.isDown() ? 32 : 0);
+            if (bits != lastBits[0] || ++sendTick[0] >= 10) {
+                sendTick[0] = 0;
+                lastBits[0] = bits;
+                ClientPlayNetworking.send(new ModPackets.MountInputC2S(bits));
+            }
+        });
+
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.CooldownS2C.TYPE, (payload, context) ->
                 ClientCooldownState.start(payload.powerId(), payload.ms()));
         ClientPlayNetworking.registerGlobalReceiver(ModPackets.CastS2C.TYPE, (payload, context) ->
@@ -90,6 +123,7 @@ public class DragonQueenClient implements ClientModInitializer {
             ClientSkillState.reset();
             ClientStageState.reset();
             ClientCooldownState.reset();
+            ClientDragonState.reset();
             ClientCastState.reset();
         });
 

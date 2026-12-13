@@ -77,6 +77,16 @@ public class SkillTreeScreen extends Screen {
             if (selected != null) ClientPlayNetworking.send(new ModPackets.BuySkillC2S(selected.id()));
         }).bounds(dx0, pt + ph - 52, DW, 20).build());
 
+        // Boutons de navigation (en plus du glisser à la souris) : < ^ v > déplacent, O recentre, + - zoomement.
+        int nb = my1 - 18, nx = mx0 + 4;
+        addNav("<", nx, nb, () -> panX += 60);
+        addNav("^", nx + 16, nb, () -> panY += 60);
+        addNav("v", nx + 32, nb, () -> panY -= 60);
+        addNav(">", nx + 48, nb, () -> panX -= 60);
+        addNav("O", nx + 68, nb, () -> { panX = 0; panY = 0; });
+        addNav("+", nx + 88, nb, () -> zoom = Math.min(2.5, zoom * 1.2));
+        addNav("-", nx + 104, nb, () -> zoom = Math.max(0.35, zoom / 1.2));
+
         resetButton = addRenderableWidget(Button.builder(Component.literal("Réinitialiser"), b -> {
             if (!resetArmed) {
                 resetArmed = true; // 1er clic : demande confirmation
@@ -85,6 +95,15 @@ public class SkillTreeScreen extends Screen {
                 resetArmed = false;
             }
         }).bounds(dx0, pt + ph - 28, DW, 20).build());
+    }
+
+    private void addNav(String label, int x, int y, Runnable r) {
+        addRenderableWidget(Button.builder(Component.literal(label), b -> {
+            r.run();
+            double limit = 420 * zoom;
+            panX = Math.max(-limit, Math.min(limit, panX));
+            panY = Math.max(-limit, Math.min(limit, panY));
+        }).bounds(x, y, 14, 14).build());
     }
 
     // ------------------------------------------------------------------ état d'un nœud
@@ -316,7 +335,7 @@ public class SkillTreeScreen extends Screen {
         drawMiniMap(g);
         drawDetails(g);
 
-        g.text(this.font, Component.literal("Glisser : déplacer   Molette : zoom   Double-clic : améliorer"),
+        g.text(this.font, Component.literal("Glisser = déplacer | Molette = zoom | Double-clic = améliorer"),
                 mx0 + 4, my0 + 3, SOFT, true);
         resetButton.setMessage(Component.literal(resetArmed ? "Confirmer ?" : "Réinitialiser"));
         super.extractRenderState(g, mouseX, mouseY, delta);
@@ -472,7 +491,7 @@ public class SkillTreeScreen extends Screen {
                     ClientPlayNetworking.send(new ModPackets.BuySkillC2S(h.id()));
                 }
             }
-            if (event.button() == 0) dragging = true;
+            dragging = true;
             return true;
         }
         return false;
@@ -480,7 +499,7 @@ public class SkillTreeScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (dragging && event.button() == 0) {
+        if (dragging) {
             double limit = 420 * zoom;
             panX = Math.max(-limit, Math.min(limit, panX + dragX));
             panY = Math.max(-limit, Math.min(limit, panY + dragY));

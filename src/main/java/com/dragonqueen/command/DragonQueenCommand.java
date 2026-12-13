@@ -77,6 +77,25 @@ public final class DragonQueenCommand {
                         .then(Commands.argument("niveau", IntegerArgumentType.integer(1, Progression.MAX_INFECTION))
                                 .executes(DragonQueenCommand::infStage)))));
 
+        root.then(Commands.literal("dragon")
+                .then(Commands.literal("summon").then(Commands.argument("joueur", EntityArgument.player()).executes(c -> {
+                    ServerPlayer t = EntityArgument.getPlayer(c, "joueur");
+                    PlayerData dd = DragonQueenMod.store().get(t.getUUID());
+                    if (!dd.isDragon()) return fail(c, t, "n'est pas un Dragon de naissance");
+                    com.dragonqueen.dragon.DragonMount.recall(t);
+                    com.dragonqueen.dragon.DragonMount.toggle(t, dd, true);
+                    DragonQueenMod.store().logAdmin(c.getSource().getTextName() + " -> dragon summon sur " + t.getName().getString());
+                    ok(c, "Dragon invoqué pour " + t.getName().getString(), true);
+                    return 1;
+                })))
+                .then(Commands.literal("remove").then(Commands.argument("joueur", EntityArgument.player()).executes(c -> {
+                    ServerPlayer t = EntityArgument.getPlayer(c, "joueur");
+                    com.dragonqueen.dragon.DragonMount.recall(t);
+                    DragonQueenMod.store().logAdmin(c.getSource().getTextName() + " -> dragon remove sur " + t.getName().getString());
+                    ok(c, "Dragon retiré pour " + t.getName().getString(), true);
+                    return 1;
+                }))));
+
         root.then(Commands.literal("blade").then(Commands.literal("give")
                 .then(Commands.argument("joueur", EntityArgument.player()).executes(c -> {
                     ServerPlayer t = EntityArgument.getPlayer(c, "joueur");
@@ -238,7 +257,7 @@ public final class DragonQueenCommand {
     }
 
     private static int help(CommandContext<CommandSourceStack> ctx) {
-        ok(ctx, "/dragonqueen race get|set|reset | evolve <joueur> 1-5 | xp add|set | level set | skillpoints add | infection give|remove|get|stage | blade give | info | help", false);
+        ok(ctx, "/dragonqueen race get|set|reset | evolve <joueur> 1-5 | xp add|set | level set | skillpoints add | infection give|remove|get|stage | blade give | dragon summon|remove | info | help", false);
         return 1;
     }
 
