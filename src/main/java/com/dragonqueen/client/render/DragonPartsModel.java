@@ -233,10 +233,10 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
                     PartPose.offsetAndRotation(side * 4.9f, 11.0f, 0.0f, 0.0f, 0.0f, side * -0.20f));
             // Pans de tissu violet qui flottent de chaque côté.
             torso.addOrReplaceChild("cl" + side, CubeListBuilder.create().texOffs(64, 64)
-                    .addBox(-2.2f, 0.0f, -0.4f, 4.4f, 19.0f, 0.8f),
+                    .addBox(-2.2f, 0.0f, -0.4f, 4.4f, 11.0f, 0.8f),
                     PartPose.offsetAndRotation(side * 2.6f, 11.0f, -3.9f, -0.12f, 0.0f, side * -0.10f));
             torso.addOrReplaceChild("cb" + side, CubeListBuilder.create().texOffs(64, 64)
-                    .addBox(-2.6f, 0.0f, -0.4f, 5.2f, 21.0f, 0.8f),
+                    .addBox(-2.6f, 0.0f, -0.4f, 5.2f, 13.0f, 0.8f),
                     PartPose.offsetAndRotation(side * 2.2f, 11.0f, 3.9f, 0.14f, 0.0f, side * -0.08f));
         }
     }
@@ -249,13 +249,13 @@ public class DragonPartsModel extends EntityModel<AvatarRenderState> {
                 .addBox(bx(side, 4.4f, 5.0f), -5.6f, -3.2f, 5.0f, 2.2f, 6.4f)
                 .addBox(bx(side, 5.2f, 3.8f), -7.2f, -2.5f, 3.8f, 1.8f, 5.0f), PartPose.ZERO);
         torso.addOrReplaceChild(n + "u", CubeListBuilder.create().texOffs(64, 96)
-                .addBox(-0.9f, -10.0f, -0.9f, 1.8f, 10.0f, 1.8f),
-                PartPose.offsetAndRotation(side * 7.0f, -6.0f, 0.0f, 0.0f, 0.0f, side * 0.28f));
+                .addBox(-0.9f, -6.5f, -0.9f, 1.8f, 6.5f, 1.8f),
+                PartPose.offsetAndRotation(side * 7.0f, -6.0f, 0.0f, 0.0f, 0.0f, side * 0.75f));
         torso.addOrReplaceChild(n + "f", CubeListBuilder.create().texOffs(64, 96)
-                .addBox(-0.7f, -7.0f, -0.7f, 1.4f, 7.0f, 1.4f),
+                .addBox(-0.7f, -4.5f, -0.7f, 1.4f, 4.5f, 1.4f),
                 PartPose.offsetAndRotation(side * 7.2f, -3.4f, -4.0f, -0.65f, 0.0f, side * 0.30f));
         torso.addOrReplaceChild(n + "b", CubeListBuilder.create().texOffs(64, 96)
-                .addBox(-0.7f, -7.0f, -0.7f, 1.4f, 7.0f, 1.4f),
+                .addBox(-0.7f, -4.5f, -0.7f, 1.4f, 4.5f, 1.4f),
                 PartPose.offsetAndRotation(side * 7.2f, -3.4f, 4.0f, 0.65f, 0.0f, side * 0.30f));
         torso.addOrReplaceChild(n + "s", CubeListBuilder.create().texOffs(64, 96)
                 .addBox(-0.7f, -5.0f, -0.7f, 1.4f, 5.0f, 1.4f),
