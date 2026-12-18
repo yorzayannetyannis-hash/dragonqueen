@@ -12,12 +12,14 @@ import net.minecraft.world.entity.Entity;
 
 /** Couche de rendu : dessine les parties « dragon » selon le stade du joueur (données du serveur). */
 public class DragonPartsLayer<M extends EntityModel<AvatarRenderState>> extends RenderLayer<AvatarRenderState, M> {
-    private final DragonPartsModel[] models = new DragonPartsModel[6];
+    private final EntityModel<AvatarRenderState>[] models = new EntityModel[6];
 
     public DragonPartsLayer(RenderLayerParent<AvatarRenderState, M> parent, EntityModelSet set) {
         super(parent);
         for (int s = 1; s <= 5; s++) {
-            models[s] = new DragonPartsModel(set.bakeLayer(DragonPartsModel.layer(s)), s);
+            models[s] = s == 5
+                    ? new QueenModel(set.bakeLayer(DragonPartsModel.layer(s)))
+                    : new DragonPartsModel(set.bakeLayer(DragonPartsModel.layer(s)), s);
         }
     }
 
@@ -36,6 +38,6 @@ public class DragonPartsLayer<M extends EntityModel<AvatarRenderState>> extends 
             stage = -stage >= 2 ? 1 : 0;
         }
         if (stage < 1 || stage > 5) return;
-        renderColoredCutoutModel(models[stage], DragonPartsModel.TEXTURE, poseStack, collector, lightCoords, state, -1, 1);
+        renderColoredCutoutModel(models[stage], stage == 5 ? QueenModel.TEXTURE : DragonPartsModel.TEXTURE, poseStack, collector, lightCoords, state, -1, 1);
     }
 }

@@ -65,7 +65,11 @@ public class DragonQueenClient implements ClientModInitializer {
         // Modèle 3D : une définition de couche par stade, puis la couche sur le rendu des joueurs.
         for (int stage = 1; stage <= 5; stage++) {
             final int st = stage;
-            ModelLayerRegistry.registerModelLayer(DragonPartsModel.layer(st), () -> DragonPartsModel.createLayer(st));
+            if (st == 5) {
+                ModelLayerRegistry.registerModelLayer(DragonPartsModel.layer(st), com.dragonqueen.client.render.QueenModel::createLayer);
+            } else {
+                ModelLayerRegistry.registerModelLayer(DragonPartsModel.layer(st), () -> DragonPartsModel.createLayer(st));
+            }
         }
         LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, helper, context) -> {
             if (renderer instanceof AvatarRenderer<?> avatar) {
